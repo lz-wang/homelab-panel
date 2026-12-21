@@ -237,3 +237,7 @@ MCP token 独立于管理员登录 JWT。`read` token 仅发现 6 个读取工�
 ## 致谢
 
 本项目基于 [hslr-s/sun-panel](https://github.com/hslr-s/sun-panel) 项目重写而来，感谢原作者。
+
+## 许可证
+
+[MITNC-1.0](LICENSE)（MIT + NO CLAUDE License）。

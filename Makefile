@@ -102,7 +102,8 @@ dist: web
 		name="$(APP)_$(PANEL_VERSION)_$${os}_$${arch}"; \
 		stage="$(DIST_DIR)/.stage/$$name"; \
 		mkdir -p "$$stage"; \
-		cp "$$raw" "$$stage/$(APP)$$ext"; \
+		cp "$raw" "$stage/$(APP)$ext"; \
+		cp LICENSE "$stage/"; \
 		if [ "$$os" = "windows" ]; then \
 			archive="$$name.zip"; \
 			(cd "$$stage" && zip -qr "$(CURDIR)/$(DIST_DIR)/$$archive" .); \
