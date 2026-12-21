@@ -296,7 +296,7 @@ jobs:
           class HomelabPanel < Formula
             desc "Lightweight dashboard for personal homelabs"
             homepage "https://github.com/lz-wang/homelab-panel"
-            license "MIT"
+            license :cannot_represent
 
             on_macos do
               on_arm do

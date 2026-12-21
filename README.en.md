@@ -237,3 +237,7 @@ For local build, test, cross-compilation, and development commands, see the [Dev
 ## Acknowledgements
 
 This project is a rewrite based on [hslr-s/sun-panel](https://github.com/hslr-s/sun-panel). Thanks to the original author.
+
+## License
+
+[MITNC-1.0](LICENSE) (MIT + NO CLAUDE License).
