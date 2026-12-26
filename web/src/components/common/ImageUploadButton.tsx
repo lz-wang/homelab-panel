@@ -50,7 +50,7 @@ export function ImageUploadButton({ label, value, onChange }: Props) {
             <TextField
                 label={label}
                 value={value ?? ''}
-                onChange={(event) => onChange(event.target.value)}
+                onChange={event => onChange(event.target.value)}
                 fullWidth
             />
             <Button
@@ -75,7 +75,7 @@ export function ImageUploadButton({ label, value, onChange }: Props) {
                 hidden
                 type="file"
                 accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon"
-                onChange={(event) => handleFileChange(event.target.files?.[0])}
+                onChange={event => handleFileChange(event.target.files?.[0])}
             />
             <FilePickerDialog
                 open={pickerOpen}

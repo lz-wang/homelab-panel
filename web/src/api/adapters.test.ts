@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+
 import type { ItemIcon } from '@/types/panel'
+
 import { toBackendItem, toBackendPanel, toFrontendItem, toFrontendPanel } from './adapters'
 
 describe('toBackendPanel', () => {

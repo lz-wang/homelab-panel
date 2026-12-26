@@ -42,10 +42,10 @@ export function GroupManager() {
     const notify = useNotify()
     const confirm = useConfirm()
     const { t } = useTranslation()
-    const storeGroups = usePanelStore((s) => s.groups)
-    const upsertGroup = usePanelStore((s) => s.upsertGroup)
-    const deleteGroups = usePanelStore((s) => s.deleteGroups)
-    const replaceGroups = usePanelStore((s) => s.replaceGroups)
+    const storeGroups = usePanelStore(s => s.groups)
+    const upsertGroup = usePanelStore(s => s.upsertGroup)
+    const deleteGroups = usePanelStore(s => s.deleteGroups)
+    const replaceGroups = usePanelStore(s => s.replaceGroups)
     const [groups, setGroups] = useState<ItemIconGroup[]>(storeGroups)
     const [savingSort, setSavingSort] = useState(false)
     const [editing, setEditing] = useState<ItemIconGroup | null>(null)
@@ -145,9 +145,7 @@ export function GroupManager() {
                                     <span>
                                         <IconButton
                                             disabled={index === 0}
-                                            onClick={() =>
-                                                setGroups((prev) => move(prev, index, -1))
-                                            }
+                                            onClick={() => setGroups(prev => move(prev, index, -1))}
                                         >
                                             <ArrowUpwardIcon fontSize="small" />
                                         </IconButton>
@@ -157,9 +155,7 @@ export function GroupManager() {
                                     <span>
                                         <IconButton
                                             disabled={index === groups.length - 1}
-                                            onClick={() =>
-                                                setGroups((prev) => move(prev, index, 1))
-                                            }
+                                            onClick={() => setGroups(prev => move(prev, index, 1))}
                                         >
                                             <ArrowDownwardIcon fontSize="small" />
                                         </IconButton>
@@ -201,7 +197,7 @@ export function GroupManager() {
                     <TextField
                         label={t('settings.groupName')}
                         value={title}
-                        onChange={(event) => setTitle(event.target.value)}
+                        onChange={event => setTitle(event.target.value)}
                         fullWidth
                         sx={{ mt: 1 }}
                     />

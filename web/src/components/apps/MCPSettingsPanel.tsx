@@ -21,6 +21,7 @@ import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useState } from 'react'
+
 import { API_SUCCESS_CODE } from '@/api/apiResult'
 import {
     deleteMCPToken,
@@ -182,7 +183,7 @@ export function MCPSettingsPanel() {
     async function updateEnabled(value: boolean) {
         const response = await run(() => updateMCPSettings({ enabled: value }), {
             successMessage: t('mcp.saveSuccess'),
-            errorMessage: (res) => t('mcp.saveFail', { msg: res.msg }),
+            errorMessage: res => t('mcp.saveFail', { msg: res.msg }),
         })
         if (response?.code === API_SUCCESS_CODE) setSettings(response.data)
     }
@@ -190,7 +191,7 @@ export function MCPSettingsPanel() {
     async function handleGenerate() {
         const response = await run(() => generateMCPToken(tokenScope), {
             successMessage: t('mcp.tokenGenerated'),
-            errorMessage: (res) => t('mcp.generateFail', { msg: res.msg }),
+            errorMessage: res => t('mcp.generateFail', { msg: res.msg }),
         })
         if (response?.code === API_SUCCESS_CODE) {
             setTokenDialog(response.data.token)
@@ -206,7 +207,7 @@ export function MCPSettingsPanel() {
         if (!ok) return
         const response = await run(() => deleteMCPToken(prefix), {
             successMessage: t('mcp.tokenDeleted'),
-            errorMessage: (res) => t('mcp.deleteFail', { msg: res.msg }),
+            errorMessage: res => t('mcp.deleteFail', { msg: res.msg }),
         })
         if (response?.code === API_SUCCESS_CODE) setSettings(response.data)
     }
@@ -229,7 +230,7 @@ export function MCPSettingsPanel() {
                         <Switch
                             checked={settings.enabled}
                             disabled={loading}
-                            onChange={(event) => updateEnabled(event.target.checked)}
+                            onChange={event => updateEnabled(event.target.checked)}
                         />
                     }
                     label={t('mcp.enableMcp')}
@@ -253,7 +254,7 @@ export function MCPSettingsPanel() {
                                 <IconButton
                                     aria-label={t('mcp.copyEndpointAria')}
                                     edge="end"
-                                    onClick={(event) =>
+                                    onClick={event =>
                                         copyText(
                                             endpoint,
                                             event.currentTarget,
@@ -311,7 +312,7 @@ export function MCPSettingsPanel() {
                         {tokenScope === 'read' ? t('mcp.scopeReadHint') : t('mcp.scopeWriteHint')}
                     </Typography>
                 </Stack>
-                {settings.tokens.map((tok) => (
+                {settings.tokens.map(tok => (
                     <TokenRow
                         key={tok.prefix}
                         token={tok}
@@ -363,7 +364,7 @@ function TokenRevealDialog({
                                 endAdornment: (
                                     <IconButton
                                         aria-label={t('mcp.copyTokenAria')}
-                                        onClick={(event) => onCopy(token, event.currentTarget)}
+                                        onClick={event => onCopy(token, event.currentTarget)}
                                     >
                                         <ContentCopyIcon />
                                     </IconButton>
@@ -416,7 +417,7 @@ function ClientConfigs({
                             <IconButton
                                 aria-label={t('mcp.copyEnvAria')}
                                 edge="end"
-                                onClick={(event) =>
+                                onClick={event =>
                                     onCopy(envHint, event.currentTarget, t('mcp.envCopied'))
                                 }
                             >
@@ -427,7 +428,7 @@ function ClientConfigs({
                 }}
             />
             <Tabs value={active} onChange={(_, value) => setActive(value)}>
-                {tabs.map((tab) => (
+                {tabs.map(tab => (
                     <Tab key={tab.label} label={tab.label} />
                 ))}
             </Tabs>
@@ -444,7 +445,7 @@ function ClientConfigs({
             <Button
                 size="small"
                 startIcon={<ContentCopyIcon />}
-                onClick={(event) => onCopy(current.value, event.currentTarget)}
+                onClick={event => onCopy(current.value, event.currentTarget)}
             >
                 {t('mcp.copyConfig')}
             </Button>

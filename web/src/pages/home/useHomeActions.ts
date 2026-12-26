@@ -97,8 +97,8 @@ export function useHomeActions({ canManage, items }: { canManage: boolean; items
         if (!canManage || creatingFirstGroup) return
 
         const existingGroupId =
-            items.find((group) => group.id)?.id ??
-            usePanelStore.getState().groups.find((group) => group.id)?.id
+            items.find(group => group.id)?.id ??
+            usePanelStore.getState().groups.find(group => group.id)?.id
 
         if (existingGroupId) {
             handleAddItem(existingGroupId)
@@ -108,7 +108,7 @@ export function useHomeActions({ canManage, items }: { canManage: boolean; items
         const existingGroupIds = new Set(
             usePanelStore
                 .getState()
-                .groups.map((group) => group.id)
+                .groups.map(group => group.id)
                 .filter((id): id is number => Boolean(id)),
         )
 
@@ -127,7 +127,7 @@ export function useHomeActions({ canManage, items }: { canManage: boolean; items
 
             const groups = usePanelStore.getState().groups
             const groupId =
-                groups.find((group) => group.id && !existingGroupIds.has(group.id))?.id ??
+                groups.find(group => group.id && !existingGroupIds.has(group.id))?.id ??
                 groups[groups.length - 1]?.id
 
             if (!groupId) {

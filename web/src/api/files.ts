@@ -24,7 +24,7 @@ export function uploadImg(file: File) {
     const data = new FormData()
     data.append('imgfile', file)
     data.append('file', file)
-    return post<BackendFile[]>({ url: '/files', data }).then((res) => {
+    return post<BackendFile[]>({ url: '/files', data }).then(res => {
         const uploaded = res.code === 0 ? res.data.map(toFrontendFile) : []
         return {
             ...res,
@@ -38,10 +38,10 @@ export function uploadImg(file: File) {
 
 export function uploadFiles(files: File[]) {
     const data = new FormData()
-    files.forEach((file) => {
+    files.forEach(file => {
         data.append('files[]', file)
     })
-    return post<BackendFile[]>({ url: '/files', data }).then((res) => {
+    return post<BackendFile[]>({ url: '/files', data }).then(res => {
         const uploaded = res.code === 0 ? res.data.map(toFrontendFile) : []
         return {
             ...res,
@@ -49,7 +49,7 @@ export function uploadFiles(files: File[]) {
                 res.code === 0
                     ? {
                           succMap: Object.fromEntries(
-                              uploaded.map((file) => [file.fileName, file.src]),
+                              uploaded.map(file => [file.fileName, file.src]),
                           ),
                           errFiles: [],
                       }
@@ -59,7 +59,7 @@ export function uploadFiles(files: File[]) {
 }
 
 export function getList() {
-    return get<BackendFile[]>({ url: '/files' }).then((res) => ({
+    return get<BackendFile[]>({ url: '/files' }).then(res => ({
         ...res,
         data:
             res.code === 0

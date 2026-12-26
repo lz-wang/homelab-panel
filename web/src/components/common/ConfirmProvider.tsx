@@ -29,7 +29,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     function confirm(nextOptions: ConfirmOptions) {
         setOptions(nextOptions)
 
-        return new Promise<boolean>((resolve) => {
+        return new Promise<boolean>(resolve => {
             setResolver(() => resolve)
         })
     }

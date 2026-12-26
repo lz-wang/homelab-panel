@@ -55,14 +55,14 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
         const normalizedKeyword = keyword.trim().toLowerCase()
 
         return files
-            .filter((file) => {
+            .filter(file => {
                 if (kindFilter === 'image') return isImage(file.src)
 
                 if (kindFilter === 'other') return !isImage(file.src)
 
                 return true
             })
-            .filter((file) => {
+            .filter(file => {
                 if (!normalizedKeyword) return true
 
                 return (
@@ -76,8 +76,8 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
     const pageCount = Math.max(1, Math.ceil(filteredFiles.length / pageSize))
     const pagedFiles = filteredFiles.slice((page - 1) * pageSize, page * pageSize)
     const pagedSelectedIds = pagedFiles
-        .filter((file) => selectedIds.includes(file.id))
-        .map((file) => file.id)
+        .filter(file => selectedIds.includes(file.id))
+        .map(file => file.id)
     const isCurrentPageSelected =
         Boolean(pagedFiles.length) && pagedSelectedIds.length === pagedFiles.length
 
@@ -104,24 +104,24 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
     }, [keyword, kindFilter, pageSize])
 
     useEffect(() => {
-        setPage((current) => Math.min(current, pageCount))
+        setPage(current => Math.min(current, pageCount))
     }, [pageCount])
 
     function toggleFile(fileId: number, checked: boolean) {
-        setSelectedIds((prev) =>
-            checked ? Array.from(new Set([...prev, fileId])) : prev.filter((id) => id !== fileId),
+        setSelectedIds(prev =>
+            checked ? Array.from(new Set([...prev, fileId])) : prev.filter(id => id !== fileId),
         )
     }
 
     function toggleCurrentPage(checked: boolean) {
         if (checked) {
-            setSelectedIds((prev) =>
-                Array.from(new Set([...prev, ...pagedFiles.map((file) => file.id)])),
+            setSelectedIds(prev =>
+                Array.from(new Set([...prev, ...pagedFiles.map(file => file.id)])),
             )
             return
         }
 
-        setSelectedIds((prev) => prev.filter((id) => !pagedFiles.some((file) => file.id === id)))
+        setSelectedIds(prev => prev.filter(id => !pagedFiles.some(file => file.id === id)))
     }
 
     async function handleUpload(selected?: FileList | null) {
@@ -170,7 +170,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
     }
 
     async function handleBatchDelete() {
-        const filesToDelete = files.filter((file) => selectedIds.includes(file.id))
+        const filesToDelete = files.filter(file => selectedIds.includes(file.id))
 
         if (!filesToDelete.length) return
 
@@ -183,7 +183,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
 
         if (!ok) return
 
-        const res = await deletes(filesToDelete.map((file) => file.id))
+        const res = await deletes(filesToDelete.map(file => file.id))
 
         if (res.code === 0) {
             notify.success(t('common.deleteSuccess'))
@@ -246,7 +246,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                 <TextField
                     label={t('files.searchPlaceholder')}
                     value={keyword}
-                    onChange={(event) => setKeyword(event.target.value)}
+                    onChange={event => setKeyword(event.target.value)}
                     fullWidth
                     size="small"
                 />
@@ -255,7 +255,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                     <Select
                         label={t('files.typeLabel')}
                         value={kindFilter}
-                        onChange={(event) => setKindFilter(event.target.value as FileKindFilter)}
+                        onChange={event => setKindFilter(event.target.value as FileKindFilter)}
                     >
                         <MenuItem value="all">{t('files.typeAll')}</MenuItem>
                         <MenuItem value="image">{t('files.typeImage')}</MenuItem>
@@ -267,9 +267,9 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                     <Select
                         label={t('files.pageSizeLabel')}
                         value={pageSize}
-                        onChange={(event) => setPageSize(Number(event.target.value))}
+                        onChange={event => setPageSize(Number(event.target.value))}
                     >
-                        {pageSizeOptions.map((option) => (
+                        {pageSizeOptions.map(option => (
                             <MenuItem key={option} value={option}>
                                 {option}
                             </MenuItem>
@@ -283,7 +283,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                     checked={isCurrentPageSelected}
                     indeterminate={Boolean(pagedSelectedIds.length) && !isCurrentPageSelected}
                     disabled={!pagedFiles.length}
-                    onChange={(event) => toggleCurrentPage(event.target.checked)}
+                    onChange={event => toggleCurrentPage(event.target.checked)}
                 />
                 <Typography variant="body2" color="text.secondary">
                     {t('files.fileCount', {
@@ -300,7 +300,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                     gap: 1.5,
                 }}
             >
-                {pagedFiles.map((file) => (
+                {pagedFiles.map(file => (
                     <Box
                         key={file.id}
                         sx={{
@@ -314,7 +314,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                     >
                         <Checkbox
                             checked={selectedIds.includes(file.id)}
-                            onChange={(event) => toggleFile(file.id, event.target.checked)}
+                            onChange={event => toggleFile(file.id, event.target.checked)}
                             sx={{
                                 position: 'absolute',
                                 zIndex: 1,
@@ -372,7 +372,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                                 <Tooltip title={t('common.copyUrl')}>
                                     <IconButton
                                         size="small"
-                                        onClick={(event) => copyUrl(file.src, event.currentTarget)}
+                                        onClick={event => copyUrl(file.src, event.currentTarget)}
                                     >
                                         <ContentCopyIcon fontSize="small" />
                                     </IconButton>
@@ -411,7 +411,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                 hidden
                 multiple
                 type="file"
-                onChange={(event) => handleUpload(event.target.files)}
+                onChange={event => handleUpload(event.target.files)}
             />
         </Stack>
     )

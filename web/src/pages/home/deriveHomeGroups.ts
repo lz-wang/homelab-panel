@@ -22,7 +22,7 @@ export function deriveHomeGroups(groups: ItemIconGroup[], items: ItemInfo[]): It
         }
     }
 
-    return groups.map((group) => ({
+    return groups.map(group => ({
         ...group,
         hoverStatus: false,
         items: group.id ? (byGroup.get(group.id) ?? []) : [],

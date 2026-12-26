@@ -17,6 +17,7 @@ import { getList } from '@/api/files'
 import { useTranslation } from '@/locales'
 import { builtinBackgrounds } from '@/store/panel'
 import type { FileInfo } from '@/types/panel'
+
 import { FaviconCropDialog } from './FaviconCropDialog'
 import { BoolField, Section, SettingsSaveButton, useSettingsForm } from './SettingsShared'
 
@@ -77,7 +78,7 @@ function FaviconSettingSection({ value, onPatch, onClear }: FaviconSettingSectio
                         type="file"
                         accept="image/*"
                         hidden
-                        onChange={(event) => {
+                        onChange={event => {
                             const file = event.target.files?.[0]
                             if (file) handleFile(file)
                             event.target.value = ''
@@ -104,7 +105,7 @@ function FaviconSettingSection({ value, onPatch, onClear }: FaviconSettingSectio
                         setCropOpen(false)
                         setImageSrc(null)
                     }}
-                    onConfirm={(url) => {
+                    onConfirm={url => {
                         onPatch(url)
                         setCropOpen(false)
                         setImageSrc(null)
@@ -115,7 +116,7 @@ function FaviconSettingSection({ value, onPatch, onClear }: FaviconSettingSectio
                 open={remoteOpen}
                 initialValue={value ?? ''}
                 onCancel={() => setRemoteOpen(false)}
-                onConfirm={(url) => {
+                onConfirm={url => {
                     onPatch(url)
                     setRemoteOpen(false)
                 }}
@@ -152,7 +153,7 @@ function RemoteFaviconDialog({
                     label={t('settings.iconUrlLabel')}
                     placeholder="https://example.com/favicon.ico"
                     value={url}
-                    onChange={(event) => setUrl(event.target.value)}
+                    onChange={event => setUrl(event.target.value)}
                     autoFocus
                     fullWidth
                 />
@@ -185,9 +186,9 @@ function BackgroundSettingSection({ value, onPatch }: BackgroundSettingSectionPr
     useEffect(() => {
         let cancelled = false
 
-        getList().then((res) => {
+        getList().then(res => {
             if (!cancelled && res.code === 0) {
-                setUploaded(res.data.list.filter((file) => isImageUrl(file.src)))
+                setUploaded(res.data.list.filter(file => isImageUrl(file.src)))
             }
         })
 
@@ -197,12 +198,12 @@ function BackgroundSettingSection({ value, onPatch }: BackgroundSettingSectionPr
     }, [])
 
     const options = [
-        ...builtinBackgrounds.map((bg) => ({
+        ...builtinBackgrounds.map(bg => ({
             key: `builtin-${bg.src}`,
             src: bg.src,
             label: t(bg.labelKey),
         })),
-        ...uploaded.map((file) => ({
+        ...uploaded.map(file => ({
             key: `file-${file.id}`,
             src: file.src,
             label: file.fileName,
@@ -227,7 +228,7 @@ function BackgroundSettingSection({ value, onPatch }: BackgroundSettingSectionPr
                     },
                 }}
             >
-                {options.map((option) => {
+                {options.map(option => {
                     const selected = value === option.src
 
                     return (
@@ -278,19 +279,19 @@ export function PageSettingsPanel() {
                 <TextField
                     label={t('settings.panelTitle')}
                     value={form.logoText ?? ''}
-                    onChange={(event) => patch({ logoText: event.target.value })}
+                    onChange={event => patch({ logoText: event.target.value })}
                     fullWidth
                 />
 
                 <FaviconSettingSection
                     value={form.faviconSrc}
-                    onPatch={(src) => patch({ faviconSrc: src })}
+                    onPatch={src => patch({ faviconSrc: src })}
                     onClear={() => patch({ faviconSrc: '' })}
                 />
 
                 <BackgroundSettingSection
                     value={form.backgroundImageSrc}
-                    onPatch={(src) => patch({ backgroundImageSrc: src })}
+                    onPatch={src => patch({ backgroundImageSrc: src })}
                 />
 
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3}>
@@ -337,21 +338,21 @@ export function PageSettingsPanel() {
                         label={t('settings.marginTop')}
                         type="number"
                         value={form.marginTop ?? 3}
-                        onChange={(event) => patch({ marginTop: Number(event.target.value) })}
+                        onChange={event => patch({ marginTop: Number(event.target.value) })}
                         {...marginInputProps(0, 30)}
                     />
                     <TextField
                         label={t('settings.marginBottom')}
                         type="number"
                         value={form.marginBottom ?? 2}
-                        onChange={(event) => patch({ marginBottom: Number(event.target.value) })}
+                        onChange={event => patch({ marginBottom: Number(event.target.value) })}
                         {...marginInputProps(0, 30)}
                     />
                     <TextField
                         label={t('settings.marginX')}
                         type="number"
                         value={form.marginX ?? 5}
-                        onChange={(event) => patch({ marginX: Number(event.target.value) })}
+                        onChange={event => patch({ marginX: Number(event.target.value) })}
                         {...marginInputProps(0, 20)}
                     />
                 </Box>
@@ -364,17 +365,17 @@ export function PageSettingsPanel() {
                     <BoolField
                         checked={form.clockShow ?? true}
                         label={t('settings.showClock')}
-                        onChange={(checked) => patch({ clockShow: checked })}
+                        onChange={checked => patch({ clockShow: checked })}
                     />
                     <BoolField
                         checked={form.clockShowSecond ?? false}
                         label={t('settings.showSeconds')}
-                        onChange={(checked) => patch({ clockShowSecond: checked })}
+                        onChange={checked => patch({ clockShowSecond: checked })}
                     />
                     <BoolField
                         checked={form.searchBoxShow ?? false}
                         label={t('settings.showSearch')}
-                        onChange={(checked) => patch({ searchBoxShow: checked })}
+                        onChange={checked => patch({ searchBoxShow: checked })}
                     />
                 </Box>
             </Section>

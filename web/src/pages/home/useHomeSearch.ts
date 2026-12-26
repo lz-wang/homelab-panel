@@ -11,17 +11,17 @@ export function useHomeSearch(items: ItemGroup[]) {
         if (!value) return items
 
         return items
-            .map((group) => ({
+            .map(group => ({
                 ...group,
                 items: group.items?.filter(
-                    (item) =>
+                    item =>
                         item.title.toLowerCase().includes(value) ||
                         item.url.toLowerCase().includes(value) ||
                         item.backupUrl?.toLowerCase().includes(value) ||
                         item.description?.toLowerCase().includes(value),
                 ),
             }))
-            .filter((group) => group.items && group.items.length > 0)
+            .filter(group => group.items && group.items.length > 0)
     }, [items, keyword])
 
     return {

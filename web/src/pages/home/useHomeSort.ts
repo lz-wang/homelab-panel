@@ -28,7 +28,7 @@ export function useHomeSort({
 
     const groups = useMemo(
         () =>
-            baseGroups.map((group) => {
+            baseGroups.map(group => {
                 const session = group.id ? sortSessions[group.id] : undefined
 
                 return session ? { ...group, sortStatus: true, items: session.items } : group
@@ -37,7 +37,7 @@ export function useHomeSort({
     )
 
     function endSortSession(groupId: number) {
-        setSortSessions((prev) => {
+        setSortSessions(prev => {
             if (!(groupId in prev)) return prev
 
             const next = { ...prev }
@@ -52,7 +52,7 @@ export function useHomeSort({
 
         if (sortStatus) {
             const items = group.items ?? []
-            setSortSessions((prev) => ({ ...prev, [group.id as number]: { items } }))
+            setSortSessions(prev => ({ ...prev, [group.id as number]: { items } }))
         } else {
             endSortSession(group.id)
         }
@@ -62,7 +62,7 @@ export function useHomeSort({
         if (!canManage || !group.id || !group.items) return
 
         const reordered = group.items.map((item, index) => ({ ...item, sort: index + 1 }))
-        const others = groups.flatMap((g) =>
+        const others = groups.flatMap(g =>
             g.id === group.id
                 ? []
                 : (g.items ?? []).map((it, index) => ({ ...it, sort: index + 1 })),
@@ -91,7 +91,7 @@ export function useHomeSort({
         const session = groupId ? sortSessions[groupId] : undefined
         if (!groupId || !session) return
 
-        setSortSessions((prev) => ({
+        setSortSessions(prev => ({
             ...prev,
             [groupId]: { items: reorder(session.items, dragState.itemIndex, itemIndex) },
         }))

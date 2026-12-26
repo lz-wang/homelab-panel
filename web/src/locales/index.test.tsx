@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { useLocaleStore } from '@/store/locale'
+
 import { LANGUAGES, localeTag, t, useTranslation } from './index'
 
 function Probe() {
@@ -42,7 +43,7 @@ describe('useTranslation()', () => {
 
 describe('LANGUAGES', () => {
     it('lists both supported languages with stable labels', () => {
-        expect(LANGUAGES.map((l) => l.code)).toEqual(['zh-CN', 'en'])
+        expect(LANGUAGES.map(l => l.code)).toEqual(['zh-CN', 'en'])
     })
 })
 

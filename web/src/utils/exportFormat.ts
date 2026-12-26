@@ -39,6 +39,6 @@ export function isExportV1(value: unknown): value is HomelabPanelExportV1 {
         data.version === 1 &&
         Boolean(data.panel) &&
         Array.isArray(data.groups) &&
-        data.groups.every((group) => Boolean(group.group) && Array.isArray(group.items))
+        data.groups.every(group => Boolean(group.group) && Array.isArray(group.items))
     )
 }

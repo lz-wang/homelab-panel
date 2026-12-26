@@ -21,7 +21,7 @@ export const request = axios.create({
     baseURL: '/api/v1',
 })
 
-request.interceptors.request.use((config) => {
+request.interceptors.request.use(config => {
     const token = useAuthStore.getState().token
 
     if (token) {

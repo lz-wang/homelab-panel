@@ -86,8 +86,8 @@ function buildShades(
     strengths: string[] = [...shadeStrengths, ...accentStrengths],
 ) {
     return strengths
-        .filter((strength) => palette[strength])
-        .map((strength) => ({
+        .filter(strength => palette[strength])
+        .map(strength => ({
             label: strength,
             value: palette[strength].toUpperCase(),
         }))
@@ -193,7 +193,7 @@ export function ColorSwatchPicker({ label, value, onChange }: Props) {
                     aria-label={label}
                     sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, minWidth: 0 }}
                 >
-                    {quickColors.map((color) => (
+                    {quickColors.map(color => (
                         <ColorSwatchButton
                             key={color.value}
                             color={color}
@@ -218,7 +218,7 @@ export function ColorSwatchPicker({ label, value, onChange }: Props) {
                 <DialogContent>
                     <Box sx={{ overflowX: 'auto', pt: 1 }}>
                         <Stack spacing={0.75} sx={{ minWidth: 860 }}>
-                            {moreColorFamilies.map((family) => (
+                            {moreColorFamilies.map(family => (
                                 <Box
                                     key={family.name}
                                     sx={{
@@ -235,7 +235,7 @@ export function ColorSwatchPicker({ label, value, onChange }: Props) {
                                         {family.name}
                                     </Typography>
                                     <Box sx={{ display: 'flex', gap: 0.5 }}>
-                                        {family.shades.map((color) => (
+                                        {family.shades.map(color => (
                                             <Box
                                                 key={`${family.name}-${color.label}`}
                                                 component="button"

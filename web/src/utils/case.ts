@@ -5,7 +5,7 @@ function isPlainObject(value: unknown): value is JsonObject {
 }
 
 function toSnakeKey(key: string): string {
-    return key.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}`)
+    return key.replace(/[A-Z]/g, ch => `_${ch.toLowerCase()}`)
 }
 
 function toCamelKey(key: string): string {
@@ -13,7 +13,7 @@ function toCamelKey(key: string): string {
 }
 
 function convertKeys(value: unknown, toSnake: boolean): unknown {
-    if (Array.isArray(value)) return value.map((item) => convertKeys(item, toSnake))
+    if (Array.isArray(value)) return value.map(item => convertKeys(item, toSnake))
     if (isPlainObject(value)) {
         const result: JsonObject = {}
         for (const [key, val] of Object.entries(value))

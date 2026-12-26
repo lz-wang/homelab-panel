@@ -5,7 +5,7 @@ import { ColorModeSelector } from '@/components/apps/ColorModeSelector'
 
 const { setMode } = vi.hoisted(() => ({ setMode: vi.fn() }))
 
-vi.mock('@mui/material/styles', async (importOriginal) => {
+vi.mock('@mui/material/styles', async importOriginal => {
     const actual = await importOriginal<typeof import('@mui/material/styles')>()
     return {
         ...actual,

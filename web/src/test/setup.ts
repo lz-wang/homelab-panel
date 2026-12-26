@@ -1,6 +1,5 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach } from 'vitest'
-
 import '@testing-library/jest-dom/vitest'
 
 import { useLocaleStore } from '@/store/locale'
@@ -11,9 +10,9 @@ const localStorageMock: Storage = {
         return store.size
     },
     clear: () => store.clear(),
-    getItem: (key) => store.get(key) ?? null,
-    key: (index) => Array.from(store.keys())[index] ?? null,
-    removeItem: (key) => store.delete(key),
+    getItem: key => store.get(key) ?? null,
+    key: index => Array.from(store.keys())[index] ?? null,
+    removeItem: key => store.delete(key),
     setItem: (key, value) => store.set(key, value),
 }
 
