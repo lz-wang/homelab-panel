@@ -21,7 +21,8 @@ If CodeGraph reports that a file is not indexed, read that file directly. This i
 
 - Backend entrypoint: `main.go`
 - Backend code: `internal/`
-- Swagger/docs package: `docs/`
+- Build, test and release instructions: [Development](docs/agents/development-en.md) · [中文](docs/agents/development.md).
+- Service operations: [Deployment](docs/guides/deployment-en.md) · [中文](docs/guides/deployment.md).
 - Frontend app: `web/`
 - Frontend build output: `web/dist/`
 - Runtime/local data: `data/`
