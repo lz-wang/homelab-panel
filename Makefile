@@ -1,4 +1,5 @@
 APP := homelab-panel
+GO ?= go
 GOENV ?= CGO_ENABLED=0
 GO_MAIN := .
 
@@ -8,8 +9,10 @@ BIN := $(APP)
 
 COVERAGE_DIR := coverage
 BACKEND_COVER := $(COVERAGE_DIR)/backend.out
-# 排除 web/ 目录（含 node_modules 中的第三方 Go 代码，如 flatted/golang），只统计项目自身 Go 覆盖率
-GO_TEST_PACKAGES = $(shell go list ./... | grep -v '/web/')
+# 项目自身 Go 包：排除 web/ 目录（含 node_modules 中的第三方 Go 代码，如 flatted/golang）
+GO_PACKAGES ?= $(shell go list ./... | grep -v '/web/')
+# 历史变量名，等价于 GO_PACKAGES，保留给既有调用方
+GO_TEST_PACKAGES = $(GO_PACKAGES)
 
 PLATFORMS := \
 	linux/amd64 \
@@ -47,7 +50,7 @@ endif
 DIST_DIR := dist
 LDFLAGS := -ldflags "-s -w -X main.version=$(PANEL_VERSION)"
 
-.PHONY: help web build all fmt check test test-backend test-frontend clean serve version dist
+.PHONY: help web build all fmt check test test-backend test-frontend clean serve version dist go-check go-test go-build
 
 help:
 	@echo "Usage: make <target>"
@@ -57,7 +60,10 @@ help:
 	@echo "  web-check      Run Oxlint, Oxfmt checks, and TypeScript"
 	@echo "  web-test       Run frontend tests without coverage"
 	@echo "  web, web-build Build React frontend"
-	@echo "  build          Build Go backend binary"
+	@echo "  go-check       Run go mod verify and go vet"
+	@echo "  go-test        Run Go tests"
+	@echo "  go-build       Build Go backend binary"
+	@echo "  build          Alias of go-build"
 	@echo "  all            Build frontend and backend"
 	@echo "  version        Print the resolved version"
 	@echo "  dist           Cross-build six platforms and package archives"
@@ -84,8 +90,20 @@ web-test:
 web-build:
 	$(PNPM) -C $(WEB_DIR) build
 
-build: web
-	$(GOENV) go build -o $(BIN) $(LDFLAGS) $(GO_MAIN)
+# 标准入口（project-standards assets/go/go.mk）：go-check / go-test / go-build。
+# 主包内嵌 web/dist，vet、测试和构建都要求先生成前端静态资源；
+# go-build 沿用本仓库专用参数（CGO_ENABLED=0、版本注入 ldflags）。
+go-check: web
+	$(GO) mod verify
+	$(GO) vet $(GO_PACKAGES)
+
+go-test: web
+	$(GO) test $(GO_PACKAGES)
+
+go-build: web
+	$(GOENV) $(GO) build -o $(BIN) $(LDFLAGS) $(GO_MAIN)
+
+build: go-build
 
 all: web build
 
@@ -140,8 +158,7 @@ fmt:
 	$(PNPM) -C $(WEB_DIR) lint:fix
 	$(PNPM) -C $(WEB_DIR) format
 
-check: web web-check
-	go vet ./...
+check: web web-check go-check
 
 test: test-backend test-frontend
 
