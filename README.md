@@ -75,151 +75,10 @@ data/
   logs/
 ```
 
-## 部署为 systemd 服务
+## 使用指南
 
-假设程序和数据目录放在 `/root/app/`：
-
-```bash
-mkdir -p /root/app
-cp homelab-panel_0.5.0_linux_amd64.tar.gz /root/app/
-tar -xzf /root/app/homelab-panel_0.5.0_linux_amd64.tar.gz -C /root/app
-chmod +x /root/app/homelab-panel
-```
-
-创建 `/etc/systemd/system/homelab-panel.service`：
-
-```ini
-[Unit]
-Description=Homelab Panel
-After=network.target
-
-[Service]
-ExecStart=/root/app/homelab-panel serve --port 9090 --dir /root/app/data
-Restart=always
-RestartSec=5
-WorkingDirectory=/root/app
-
-[Install]
-WantedBy=multi-user.target
-```
-
-启用并启动：
-
-```bash
-systemctl daemon-reload
-systemctl enable --now homelab-panel
-```
-
-常用命令：
-
-```bash
-systemctl status homelab-panel
-systemctl restart homelab-panel
-journalctl -u homelab-panel -f
-```
-
-如需对公网开放，建议让程序监听 `9090`，再用 Nginx/Caddy 做 HTTPS 反向代理。
-
-## 重置管理员密码
-
-忘记密码时，在服务器上执行：
-
-```bash
-./homelab-panel reset-password --dir ./data
-```
-
-非交互环境可以直接传入新密码：
-
-```bash
-./homelab-panel reset-password --dir ./data --password 'new-password'
-```
-
-> [!IMPORTANT]
-> `--dir` 必须指向正在使用的数据目录，否则会改到错误的数据文件。
-
-## 备份与恢复
-
-`homelab-panel` 的状态主要由数据目录决定。建议至少备份：
-
-- `homelab-panel.json`
-- `uploads/`
-
-### 备份
-
-```bash
-systemctl stop homelab-panel
-tar -czf homelab-panel-backup-$(date +%F).tar.gz -C /root/app data
-systemctl start homelab-panel
-```
-
-### 恢复
-
-```bash
-systemctl stop homelab-panel
-mkdir -p /root/app
-tar -xzf homelab-panel-backup-2026-07-10.tar.gz -C /root/app
-systemctl start homelab-panel
-```
-
-### 迁移到新机器
-
-复制二进制和完整数据目录即可：
-
-```bash
-scp homelab-panel root@new-host:/root/app/
-scp -r data root@new-host:/root/app/
-```
-
-然后用相同数据目录启动：
-
-```bash
-/root/app/homelab-panel serve --port 9090 --dir /root/app/data
-```
-
-## 使用 LLM Agent 管理
-
-服务提供 MCP Streamable HTTP 端点：
-
-```text
-POST /api/v1/mcp
-```
-
-在 Web UI 中启用：
-
-1. 登录管理员账号。
-2. 打开设置页中的 MCP 设置。
-3. 启用 MCP，选择权限后生成 token（UI 默认只读）。
-4. 立即复制明文 token。它只展示一次。
-5. 在 Agent 客户端中配置 URL 和 `Authorization` header。
-
-### Claude Code
-
-```bash
-export HOMELAB_PANEL_MCP_TOKEN="hlpmcp_xxxx..."
-
-claude mcp add --transport http homelab-panel \
-  http://<服务器 IP>:9090/api/v1/mcp \
-  --header "Authorization: Bearer $HOMELAB_PANEL_MCP_TOKEN"
-```
-
-### Codex
-
-在 `~/.codex/config.toml` 中添加 HTTP MCP 配置。设置页会提供可复制片段，核心信息是：
-
-```toml
-[mcp_servers.homelab-panel]
-url = "http://<服务器 IP>:9090/api/v1/mcp"
-bearer_token_env_var = "HOMELAB_PANEL_MCP_TOKEN"
-```
-
-MCP token 独立于管理员登录 JWT。`read` token 仅发现 6 个读取工具，`write` token 可发现全部 15 个工具；旧 token 自动兼容为 `write`。删除 token 前缀后，对应 token 会立即失效。
-
-| 类型 | 工具 |
-| --- | --- |
-| 读取 | `get_panel`、`list_groups`、`list_apps_by_group`、`search_apps`、`get_app`、`list_files` |
-| 写入 | `create_group`、`patch_group`、`delete_group`、`create_app`、`patch_app`、`delete_app`、`reorder_groups`、`reorder_apps`、`patch_settings` |
-
-删除应用和分组是 destructive 操作；删除分组**不会**级联删除应用，须先移动或删除该分组的应用。排序工具要求提供目标集合内全部 ID，且每个 ID 恰好一次。
+- [部署、密码重置与备份恢复](docs/guides/deployment.md)
+- [通过 MCP 管理面板](docs/guides/mcp.md)
 
 ## 安全提示
 
@@ -232,7 +91,7 @@ MCP token 独立于管理员登录 JWT。`read` token 仅发现 6 个读取工�
 
 ## 开发
 
-本地构建、测试、交叉编译和开发命令见 [开发指南](docs/development.md)。
+本地构建、测试、交叉编译和开发命令见 [开发指南](docs/agents/development.md)。
 
 ## 致谢
 
