@@ -28,9 +28,12 @@ vi.mock('@/store/auth', () => ({
 
 import { del, get, http, patch, post, put } from '@/api/request'
 
+// Registration happens at module load, before Vitest clears mock calls for each test.
+const registeredInterceptor = mocks.interceptorUse.mock.calls[0]?.[0]
+
 describe('request interceptor', () => {
     it('attaches the bearer token from the auth store', () => {
-        const fn = mocks.interceptorUse.mock.calls[0]?.[0]
+        const fn = registeredInterceptor
         expect(typeof fn).toBe('function')
         const config: { headers: Record<string, string> } = { headers: {} }
         expect(fn(config)).toBe(config)

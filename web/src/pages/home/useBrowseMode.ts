@@ -28,16 +28,15 @@ function persistFlag(enabled: boolean) {
 export function useBrowseMode() {
     const [browsingAsGuest, setBrowsingAsGuest] = useState(readStoredFlag)
 
+    const browsingRef = useRef(browsingAsGuest)
+
     // 显式 setter：状态与 localStorage 同步更新，
     // 不再依赖 effect 异步持久化（logout 后立即 navigate 时时序不确定）。
     const updateBrowsingAsGuest = useCallback((enabled: boolean) => {
+        browsingRef.current = enabled
         setBrowsingAsGuest(enabled)
         persistFlag(enabled)
     }, [])
-
-    // render 期间同步最新值，供事件回调读取，避免在 setState updater 里做副作用。
-    const browsingRef = useRef(browsingAsGuest)
-    browsingRef.current = browsingAsGuest
 
     const toggleBrowseMode = useCallback(() => {
         updateBrowsingAsGuest(!browsingRef.current)

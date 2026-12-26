@@ -38,6 +38,10 @@ Use root `make` targets when working across backend and frontend:
 
 ```bash
 make help
+make web-ci-install
+make web-check
+make web-test
+make web-build
 make web
 make build
 make all
@@ -55,13 +59,13 @@ make serve
 Frontend-only work should usually run commands from `web/`:
 
 ```bash
-npm run format
-npm run format:check
-npm run lint
-npm run lint:fix
-npm run type-check
-npm run build
-npm run test
+pnpm format
+pnpm format:check
+pnpm lint
+pnpm lint:fix
+pnpm typecheck
+pnpm build
+pnpm test
 ```
 
 Backend-only checks:
@@ -87,19 +91,19 @@ git diff --check
 ```
 
 This is required even for frontend-only or backend-only code changes. `make fmt`
-is the fix step: it runs backend `gofmt` and frontend Biome write checks.
-`make check` runs the frontend build/type/Biome checks and backend vet checks.
+is the fix step: it runs backend `gofmt` and frontend Oxlint fixes and Oxfmt.
+`make check` runs the frontend build, type, Oxlint, and format checks and backend vet checks.
 `make test` runs both backend and frontend tests with coverage.
 
 If a whole-project command fails, diagnose with the narrower commands below, fix
 the cause, then rerun the whole-project gate above:
 
 - Frontend:
-  - `cd web && npm run lint:fix`
-  - `cd web && npm run lint`
-  - `cd web && npm run type-check`
-  - `cd web && npm run build`
-  - `cd web && npm run test`
+  - `cd web && pnpm lint:fix`
+  - `cd web && pnpm lint`
+  - `cd web && pnpm typecheck`
+  - `cd web && pnpm build`
+  - `cd web && pnpm test`
 - Backend:
   - `gofmt -w main.go internal`
   - `go vet ./...`
@@ -125,10 +129,10 @@ Do not proactively run full browser/E2E validation unless the user asks for it o
 
 ## Frontend conventions
 
-- npm with `web/package-lock.json` is the dependency source of truth.
-- Formatting and linting are Biome-driven through `web/biome.json`.
+- pnpm with `web/pnpm-lock.yaml` is the dependency source of truth.
+- Use Node.js 26 and the pnpm version in `web/package.json`. Oxfmt and Oxlint read `web/.oxfmtrc.json` and `web/.oxlintrc.json`.
 - Frontend TypeScript/TSX uses 4-space indentation.
-- Keep `npm run lint` clean; it runs Biome checks.
+- Run `pnpm check` to include type-aware linting.
 - Prefer existing API adapter seams in `web/src/api/*`, especially `web/src/api/adapters.ts`, when backend contracts change.
 - Keep React/MUI UI changes localized and avoid unrelated styling churn.
 - MUI `Tooltip` always renders below the anchor — use `placement="bottom"` consistently.

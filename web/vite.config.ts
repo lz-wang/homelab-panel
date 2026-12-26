@@ -1,4 +1,6 @@
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
@@ -10,9 +12,8 @@ export default defineConfig({
             // `react-transition-group/TransitionGroupContext`（该子包仅声明 main/module、无 exports），
             // Node ESM（vitest）不支持目录导入；显式指向 ESM 文件以修复解析。
             // 构建侧 Vite resolver 本就支持，指向同一文件，行为不变。
-            'react-transition-group/TransitionGroupContext': path.resolve(
-                process.cwd(),
-                'node_modules/react-transition-group/esm/TransitionGroupContext.js',
+            'react-transition-group/TransitionGroupContext': fileURLToPath(
+                import.meta.resolve('react-transition-group/esm/TransitionGroupContext.js'),
             ),
         },
     },

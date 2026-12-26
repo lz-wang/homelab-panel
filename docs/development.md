@@ -7,13 +7,13 @@
 ## 环境要求
 
 - Go 1.26
-- Node.js / npm
-- 前端依赖以 `web/package-lock.json` 为准
+- Node.js 26 / pnpm 12.31.0
+- 前端依赖以 `web/pnpm-lock.yaml` 为准
 
 ## 从源码构建
 
 ```bash
-npm --prefix web install
+make web-ci-install
 make build
 ```
 
@@ -34,6 +34,10 @@ make build
 | 命令 | 用途 |
 | --- | --- |
 | `make help` | 查看可用目标 |
+| `make web-ci-install` | 安装锁定的前端依赖 |
+| `make web-check` | 执行前端静态检查 |
+| `make web-test` | 运行前端单元测试 |
+| `make web-build` | 构建前端 |
 | `make web` | 构建 React 前端 |
 | `make build` | 构建前端并生成 Go 二进制 |
 | `make all` | 完整构建 |
@@ -49,17 +53,18 @@ make build
 
 ```bash
 cd web
-npm install
-npm run build
-npm run type-check
-npm run lint
-npm run test
+pnpm install --frozen-lockfile
+pnpm build
+pnpm typecheck
+pnpm check
+pnpm test
 ```
 
-格式化和 lint 由 Biome 驱动：
+格式化和 lint 分别由 Oxfmt 和 Oxlint 处理：
 
 ```bash
-npm run lint:fix
+pnpm lint:fix
+pnpm format
 ```
 
 ## 后端开发
@@ -112,8 +117,8 @@ Iconify 图标只在面板数据中保存名称标识，由前端经 `@iconify/r
 
 ```bash
 cd web
-npm install
-npm run build
+pnpm install --frozen-lockfile
+pnpm build
 ```
 
 后端：

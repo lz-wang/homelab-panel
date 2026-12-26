@@ -7,13 +7,13 @@ This document is for building from source, testing, and contributing. For normal
 ## Requirements
 
 - Go 1.26
-- Node.js / npm
-- Frontend dependencies are locked by `web/package-lock.json`
+- Node.js 26 / pnpm 12.31.0
+- Frontend dependencies are locked by `web/pnpm-lock.yaml`
 
 ## Build From Source
 
 ```bash
-npm --prefix web install
+make web-ci-install
 make build
 ```
 
@@ -34,6 +34,10 @@ Start a local service:
 | Command | Purpose |
 | --- | --- |
 | `make help` | Show available targets |
+| `make web-ci-install` | Install locked frontend dependencies |
+| `make web-check` | Run frontend checks |
+| `make web-test` | Run frontend unit tests |
+| `make web-build` | Build the frontend |
 | `make web` | Build the React frontend |
 | `make build` | Build the frontend and Go binary |
 | `make all` | Full build |
@@ -49,17 +53,18 @@ Start a local service:
 
 ```bash
 cd web
-npm install
-npm run build
-npm run type-check
-npm run lint
-npm run test
+pnpm install --frozen-lockfile
+pnpm build
+pnpm typecheck
+pnpm check
+pnpm test
 ```
 
-Formatting and linting are handled by Biome:
+Formatting and linting are handled by Oxfmt and Oxlint:
 
 ```bash
-npm run lint:fix
+pnpm lint:fix
+pnpm format
 ```
 
 ## Backend Development
@@ -117,8 +122,8 @@ Frontend:
 
 ```bash
 cd web
-npm install
-npm run build
+pnpm install --frozen-lockfile
+pnpm build
 ```
 
 Backend:
