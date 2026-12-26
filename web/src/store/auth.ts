@@ -16,11 +16,11 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
     persist(
-        (set) => ({
+        set => ({
             token: null,
             // 启动默认 checking：有 token 需要向后端验证，验证期间不显示管理入口。
             status: 'checking',
-            setToken: (token) => set({ token, status: 'admin' }),
+            setToken: token => set({ token, status: 'admin' }),
             clearToken: () => set({ token: null, status: 'guest' }),
             bootstrapAuth: async () => {
                 // 始终公开：面板无需登录即可加载；有 token 时先向后端确认是否仍有效。
@@ -49,7 +49,7 @@ export const useAuthStore = create<AuthState>()(
         }),
         {
             name: 'AUTH_TOKEN',
-            partialize: (state) => ({ token: state.token }),
+            partialize: state => ({ token: state.token }),
         },
     ),
 )

@@ -22,9 +22,9 @@ export function detectInitialLang(): Lang {
     return nav.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en'
 }
 
-export const useLocaleStore = create<LocaleState>((set) => ({
+export const useLocaleStore = create<LocaleState>(set => ({
     lang: detectInitialLang(),
-    setLang: (lang) => {
+    setLang: lang => {
         try {
             localStorage.setItem(STORAGE_KEY, lang)
         } catch {

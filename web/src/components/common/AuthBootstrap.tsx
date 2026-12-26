@@ -11,7 +11,7 @@ interface Props {
  * 不再作为应用门禁——公开首页与认证验证并行，避免认证 RTT 阻塞首屏。
  */
 export function AuthBootstrap({ children }: Props) {
-    const bootstrapAuth = useAuthStore((s) => s.bootstrapAuth)
+    const bootstrapAuth = useAuthStore(s => s.bootstrapAuth)
 
     useEffect(() => {
         void bootstrapAuth()

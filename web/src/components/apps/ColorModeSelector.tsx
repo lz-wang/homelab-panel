@@ -36,7 +36,7 @@ export function ColorModeSelector() {
                 setMode(value ?? mode)
             }}
         >
-            {options.map((opt) => (
+            {options.map(opt => (
                 <ToggleButton key={opt.value} value={opt.value} aria-label={opt.label}>
                     {opt.icon}
                 </ToggleButton>

@@ -74,11 +74,11 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
         { label: t('editItem.colorWhite'), value: '#FFFFFF' },
         { label: t('editItem.colorBlack'), value: '#000000' },
     ]
-    const upsertItem = usePanelStore((s) => s.upsertItem)
-    const upsertGroup = usePanelStore((s) => s.upsertGroup)
-    const deleteItems = usePanelStore((s) => s.deleteItems)
-    const groups = usePanelStore((s) => s.groups)
-    const panelConfig = usePanelStore((s) => s.panelConfig)
+    const upsertItem = usePanelStore(s => s.upsertItem)
+    const upsertGroup = usePanelStore(s => s.upsertGroup)
+    const deleteItems = usePanelStore(s => s.deleteItems)
+    const groups = usePanelStore(s => s.groups)
+    const panelConfig = usePanelStore(s => s.panelConfig)
     const [form, setForm] = useState<ItemInfo>(defaultItem)
     const [saving, setSaving] = useState(false)
     const [copying, setCopying] = useState(false)
@@ -123,7 +123,7 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
     }, [item, itemIconGroupId, open, panelConfig.appCardDefaultColor])
 
     function patchIcon(partial: Partial<ItemIconType>) {
-        setForm((prev) => ({
+        setForm(prev => ({
             ...prev,
             icon: {
                 ...(prev.icon ?? defaultIcon),
@@ -245,13 +245,13 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
 
     async function handleGroupChange(newValue: GroupOption | null) {
         if (!newValue) {
-            setForm((prev) => ({ ...prev, itemIconGroupId: undefined }))
+            setForm(prev => ({ ...prev, itemIconGroupId: undefined }))
             return
         }
 
         if (newValue.inputValue) {
             const name = newValue.inputValue
-            const beforeIds = new Set(usePanelStore.getState().groups.map((g) => g.id))
+            const beforeIds = new Set(usePanelStore.getState().groups.map(g => g.id))
 
             setCreatingGroup(true)
 
@@ -261,10 +261,10 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                 if (res.code === 0) {
                     const created = usePanelStore
                         .getState()
-                        .groups.find((g) => g.id && !beforeIds.has(g.id))
+                        .groups.find(g => g.id && !beforeIds.has(g.id))
 
                     if (created?.id) {
-                        setForm((prev) => ({ ...prev, itemIconGroupId: created.id }))
+                        setForm(prev => ({ ...prev, itemIconGroupId: created.id }))
                         notify.success(t('editItem.groupCreated', { name }))
                     }
                 } else {
@@ -278,12 +278,12 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
         }
 
         if (newValue.id) {
-            setForm((prev) => ({ ...prev, itemIconGroupId: newValue.id }))
+            setForm(prev => ({ ...prev, itemIconGroupId: newValue.id }))
         }
     }
 
     const selectedGroup = useMemo<GroupOption | null>(
-        () => groups.find((g) => g.id === form.itemIconGroupId) ?? null,
+        () => groups.find(g => g.id === form.itemIconGroupId) ?? null,
         [groups, form.itemIconGroupId],
     )
 
@@ -344,7 +344,7 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                         <TextField
                             label={t('editItem.titleLabel')}
                             value={form.title}
-                            onChange={(event) => setForm({ ...form, title: event.target.value })}
+                            onChange={event => setForm({ ...form, title: event.target.value })}
                             fullWidth
                             required
                             sx={{ flex: 1 }}
@@ -352,7 +352,7 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                         <TextField
                             label={t('editItem.descLabel')}
                             value={form.description ?? ''}
-                            onChange={(event) =>
+                            onChange={event =>
                                 setForm({ ...form, description: event.target.value })
                             }
                             fullWidth
@@ -368,7 +368,7 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                         <TextField
                             label={t('editItem.iconLabel')}
                             value={form.icon?.text ?? ''}
-                            onChange={(event) => patchIcon({ text: event.target.value })}
+                            onChange={event => patchIcon({ text: event.target.value })}
                             fullWidth
                             required
                             sx={{ flex: 1, minWidth: 0 }}
@@ -400,7 +400,7 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                                 const value = params.inputValue.trim()
                                 if (
                                     value &&
-                                    !options.some((option) => option.title?.trim() === value)
+                                    !options.some(option => option.title?.trim() === value)
                                 ) {
                                     filtered.push({
                                         inputValue: value,
@@ -416,11 +416,11 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                             clearOnBlur
                             handleHomeEndKeys
                             noOptionsText={t('editItem.noOptionsText')}
-                            getOptionLabel={(option) => option.title ?? ''}
+                            getOptionLabel={option => option.title ?? ''}
                             isOptionEqualToValue={(option, value) =>
                                 Boolean(option.id && option.id === value.id)
                             }
-                            renderInput={(params) => (
+                            renderInput={params => (
                                 <TextField {...params} label={t('editItem.groupLabel')} required />
                             )}
                             sx={{ flex: 1, minWidth: 0 }}
@@ -439,9 +439,9 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                             <RadioGroup
                                 row
                                 value={selectedIconColor}
-                                onChange={(event) => patchIcon({ color: event.target.value })}
+                                onChange={event => patchIcon({ color: event.target.value })}
                             >
-                                {iconTextColors.map((color) => (
+                                {iconTextColors.map(color => (
                                     <FormControlLabel
                                         key={color.value}
                                         value={color.value}
@@ -478,13 +478,13 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                     <ColorSwatchPicker
                         label={t('editItem.bgColor')}
                         value={selectedBackgroundColor}
-                        onChange={(value) => patchIcon({ backgroundColor: value })}
+                        onChange={value => patchIcon({ backgroundColor: value })}
                     />
 
                     <TextField
                         label={t('editItem.linkLabel')}
                         value={form.url}
-                        onChange={(event) => setForm({ ...form, url: event.target.value })}
+                        onChange={event => setForm({ ...form, url: event.target.value })}
                         fullWidth
                         required
                     />
@@ -492,7 +492,7 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                         label={t('editItem.backupLinkLabel')}
                         placeholder={t('editItem.backupLinkPlaceholder')}
                         value={form.backupUrl ?? ''}
-                        onChange={(event) => setForm({ ...form, backupUrl: event.target.value })}
+                        onChange={event => setForm({ ...form, backupUrl: event.target.value })}
                         fullWidth
                     />
                 </Stack>

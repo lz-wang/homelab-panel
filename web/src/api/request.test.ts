@@ -89,7 +89,7 @@ describe('method wrappers', () => {
         await del({ url: '/d' })
 
         expect(mocks.get).toHaveBeenCalledWith('/g', expect.anything())
-        const methods = mocks.request.mock.calls.map((c) => c[0].method)
+        const methods = mocks.request.mock.calls.map(c => c[0].method)
         expect(methods).toEqual(['POST', 'PUT', 'PATCH', 'DELETE'])
     })
 })

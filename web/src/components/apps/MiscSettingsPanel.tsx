@@ -21,6 +21,7 @@ import { LANGUAGES, useTranslation } from '@/locales'
 import { useLocaleStore } from '@/store/locale'
 import { usePanelStore } from '@/store/panel'
 import { cleanGroup, cleanItem, type HomelabPanelExportV1, isExportV1 } from '@/utils/exportFormat'
+
 import { Section, SettingsSaveButton } from './SettingsShared'
 
 function ChangePasswordSection() {
@@ -45,7 +46,7 @@ function ChangePasswordSection() {
 
         const res = await run(async () => changePassword(oldPassword, newPassword), {
             successMessage: t('settings.passwordChanged'),
-            errorMessage: (response) => `${t('common.saveFail')}:${response.msg}`,
+            errorMessage: response => `${t('common.saveFail')}:${response.msg}`,
         })
         if (res?.code === 0) {
             setOpen(false)
@@ -71,7 +72,7 @@ function ChangePasswordSection() {
                         label={t('settings.currentPassword')}
                         type="password"
                         value={oldPassword}
-                        onChange={(e) => setOldPassword(e.target.value)}
+                        onChange={e => setOldPassword(e.target.value)}
                         fullWidth
                         autoComplete="current-password"
                     />
@@ -79,7 +80,7 @@ function ChangePasswordSection() {
                         label={t('settings.newPassword')}
                         type="password"
                         value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
+                        onChange={e => setNewPassword(e.target.value)}
                         fullWidth
                         autoComplete="new-password"
                     />
@@ -87,7 +88,7 @@ function ChangePasswordSection() {
                         label={t('settings.confirmPassword')}
                         type="password"
                         value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        onChange={e => setConfirmPassword(e.target.value)}
                         error={mismatch}
                         helperText={mismatch ? t('settings.passwordMismatch') : ''}
                         fullWidth
@@ -116,13 +117,13 @@ function BackupRestoreSection() {
     const notify = useNotify()
     const confirm = useConfirm()
     const { t } = useTranslation()
-    const load = usePanelStore((s) => s.load)
-    const panelConfig = usePanelStore((s) => s.panelConfig)
-    const groups = usePanelStore((s) => s.groups)
-    const items = usePanelStore((s) => s.items)
-    const setPanelConfig = usePanelStore((s) => s.setPanelConfig)
-    const upsertGroup = usePanelStore((s) => s.upsertGroup)
-    const addItems = usePanelStore((s) => s.addItems)
+    const load = usePanelStore(s => s.load)
+    const panelConfig = usePanelStore(s => s.panelConfig)
+    const groups = usePanelStore(s => s.groups)
+    const items = usePanelStore(s => s.items)
+    const setPanelConfig = usePanelStore(s => s.setPanelConfig)
+    const upsertGroup = usePanelStore(s => s.upsertGroup)
+    const addItems = usePanelStore(s => s.addItems)
     const inputRef = useRef<HTMLInputElement | null>(null)
     const [exporting, setExporting] = useState(false)
     const [importing, setImporting] = useState(false)
@@ -133,8 +134,8 @@ function BackupRestoreSection() {
                 version: 1,
                 exportedAt: new Date().toISOString(),
                 panel: panelConfig,
-                groups: groups.map((group) => {
-                    const groupItems = items.filter((item) => item.itemIconGroupId === group.id)
+                groups: groups.map(group => {
+                    const groupItems = items.filter(item => item.itemIconGroupId === group.id)
                     return { group, items: groupItems }
                 }),
             },
@@ -192,7 +193,7 @@ function BackupRestoreSection() {
 
                 if (!groupId) continue
 
-                const entryItems = entry.items.map((item) => cleanItem(item, groupId))
+                const entryItems = entry.items.map(item => cleanItem(item, groupId))
 
                 if (entryItems.length) {
                     const itemRes = await addItems(entryItems)
@@ -259,7 +260,7 @@ function BackupRestoreSection() {
                 hidden
                 type="file"
                 accept="application/json,.json"
-                onChange={(event) => handleFile(event.target.files?.[0])}
+                onChange={event => handleFile(event.target.files?.[0])}
             />
         </>
     )
@@ -267,19 +268,19 @@ function BackupRestoreSection() {
 
 function LanguageSection() {
     const { t } = useTranslation()
-    const lang = useLocaleStore((s) => s.lang)
-    const setLang = useLocaleStore((s) => s.setLang)
+    const lang = useLocaleStore(s => s.lang)
+    const setLang = useLocaleStore(s => s.setLang)
 
     return (
         <Stack spacing={1}>
             <Typography sx={{ fontWeight: 600 }}>{t('settings.language')}</Typography>
             <Select
                 value={lang}
-                onChange={(e) => setLang(e.target.value as typeof lang)}
+                onChange={e => setLang(e.target.value as typeof lang)}
                 size="small"
                 sx={{ maxWidth: 240 }}
             >
-                {LANGUAGES.map((l) => (
+                {LANGUAGES.map(l => (
                     <MenuItem key={l.code} value={l.code}>
                         {l.label}
                     </MenuItem>

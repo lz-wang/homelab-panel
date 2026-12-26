@@ -14,6 +14,7 @@ import { useTranslation } from '@/locales'
 import { useAuthStore } from '@/store/auth'
 import { usePanelStore } from '@/store/panel'
 import type { ItemInfo } from '@/types/panel'
+
 import { deriveHomeGroups } from './home/deriveHomeGroups'
 import { HomeContextMenu, type HomeContextMenuState } from './home/HomeContextMenu'
 import { HomeFloatingActions } from './home/HomeFloatingActions'
@@ -105,7 +106,7 @@ export default function Home() {
     function getSourceGroupIndex(group: ItemGroup, fallbackIndex: number) {
         if (!group.id) return fallbackIndex
 
-        const index = sortGroups.findIndex((item) => item.id === group.id)
+        const index = sortGroups.findIndex(item => item.id === group.id)
 
         return index >= 0 ? index : fallbackIndex
     }

@@ -19,7 +19,7 @@ export function FilePickerDialog({ open, onClose, onSelect }: Props) {
             <DialogContent>
                 <FileManagerPanel
                     selectable
-                    onSelect={(url) => {
+                    onSelect={url => {
                         onSelect(url)
                         onClose()
                     }}

@@ -22,7 +22,7 @@ function faviconTypeFor(href: string): string {
  *                     the user's responsibility)
  */
 export function useFavicon() {
-    const faviconSrc = usePanelStore((s) => s.panelConfig.faviconSrc)
+    const faviconSrc = usePanelStore(s => s.panelConfig.faviconSrc)
 
     useEffect(() => {
         const link = document.querySelector<HTMLLinkElement>("link[rel='icon']")
@@ -41,7 +41,7 @@ export function useFavicon() {
         let cancelled = false
         // cache: 'no-cache' so a file deleted after first load is actually seen as 404
         fetch(custom, { method: 'GET', cache: 'no-cache' })
-            .then((res) => {
+            .then(res => {
                 if (cancelled) return
                 if (res.status === 404) {
                     const store = usePanelStore.getState()

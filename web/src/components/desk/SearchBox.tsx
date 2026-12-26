@@ -31,7 +31,7 @@ export function SearchBox({ onSearch }: { onSearch: (keyword: string) => void })
         <TextField
             inputRef={inputRef}
             value={value}
-            onChange={(event) => {
+            onChange={event => {
                 setValue(event.target.value)
                 onSearch(event.target.value)
             }}

@@ -97,44 +97,44 @@ describe('useBrowseMode', () => {
         expect(localStorage.getItem(BROWSING_AS_GUEST_KEY)).toBe('1')
     })
 
-    it.each([
-        'success',
-        'network failure',
-    ] as const)('登录后切到浏览模式，刷新并校验会话（%s）后仍保持浏览模式', async (validation) => {
-        useAuthStore.getState().setToken('valid-token')
-        const first = renderHook(() => useBrowseMode())
-        act(() => first.result.current.toggleBrowseMode())
-        first.unmount()
+    it.each(['success', 'network failure'] as const)(
+        '登录后切到浏览模式，刷新并校验会话（%s）后仍保持浏览模式',
+        async validation => {
+            useAuthStore.getState().setToken('valid-token')
+            const first = renderHook(() => useBrowseMode())
+            act(() => first.result.current.toggleBrowseMode())
+            first.unmount()
 
-        useAuthStore.setState({ status: 'checking' })
-        const refreshed = renderHook(() => useBrowseMode())
-        expect(refreshed.result.current.browsingAsGuest).toBe(true)
+            useAuthStore.setState({ status: 'checking' })
+            const refreshed = renderHook(() => useBrowseMode())
+            expect(refreshed.result.current.browsingAsGuest).toBe(true)
 
-        if (validation === 'success') {
-            vi.mocked(validateSession).mockResolvedValue({
-                code: 0,
-                msg: 'OK',
-                data: { ok: true },
+            if (validation === 'success') {
+                vi.mocked(validateSession).mockResolvedValue({
+                    code: 0,
+                    msg: 'OK',
+                    data: { ok: true },
+                })
+            } else {
+                vi.mocked(validateSession).mockRejectedValue(new Error('offline'))
+            }
+
+            await act(async () => {
+                await useAuthStore.getState().bootstrapAuth()
             })
-        } else {
-            vi.mocked(validateSession).mockRejectedValue(new Error('offline'))
-        }
+            expect(refreshed.result.current.browsingAsGuest).toBe(true)
+            expect(localStorage.getItem(BROWSING_AS_GUEST_KEY)).toBe('1')
 
-        await act(async () => {
-            await useAuthStore.getState().bootstrapAuth()
-        })
-        expect(refreshed.result.current.browsingAsGuest).toBe(true)
-        expect(localStorage.getItem(BROWSING_AS_GUEST_KEY)).toBe('1')
+            act(() => useAuthStore.getState().setToken('new-token'))
+            expect(refreshed.result.current.browsingAsGuest).toBe(true)
 
-        act(() => useAuthStore.getState().setToken('new-token'))
-        expect(refreshed.result.current.browsingAsGuest).toBe(true)
-
-        // Home 的退出登录操作显式清除模式选择。
-        act(() => {
-            useAuthStore.getState().clearToken()
-            refreshed.result.current.updateBrowsingAsGuest(false)
-        })
-        expect(refreshed.result.current.browsingAsGuest).toBe(false)
-        expect(localStorage.getItem(BROWSING_AS_GUEST_KEY)).toBeNull()
-    })
+            // Home 的退出登录操作显式清除模式选择。
+            act(() => {
+                useAuthStore.getState().clearToken()
+                refreshed.result.current.updateBrowsingAsGuest(false)
+            })
+            expect(refreshed.result.current.browsingAsGuest).toBe(false)
+            expect(localStorage.getItem(BROWSING_AS_GUEST_KEY)).toBeNull()
+        },
+    )
 })

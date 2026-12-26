@@ -123,7 +123,7 @@ export function HomeGroup({
                         key={item.id ?? itemIndex}
                         draggable={sorting}
                         onDragStart={() => onDragStart(sourceGroupIndex, itemIndex)}
-                        onDragOver={(event) => event.preventDefault()}
+                        onDragOver={event => event.preventDefault()}
                         onDrop={() => onDrop(sourceGroupIndex, itemIndex)}
                         onClick={() => {
                             if (sorting) return
@@ -135,7 +135,7 @@ export function HomeGroup({
                                 onItemClick(sourceGroupIndex, item)
                             }
                         }}
-                        onContextMenu={(event) => onContextMenu(event, item, sorting)}
+                        onContextMenu={event => onContextMenu(event, item, sorting)}
                     >
                         <AppIcon
                             item={item}

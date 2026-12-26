@@ -13,7 +13,7 @@ interface Props {
  * 已是管理员则直接回首页，仅访客停留。
  */
 export function LoginGuard({ children }: Props) {
-    const status = useAuthStore((s) => s.status)
+    const status = useAuthStore(s => s.status)
 
     if (status === 'checking') {
         return (

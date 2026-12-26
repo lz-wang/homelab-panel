@@ -33,16 +33,14 @@ const apiMock = vi.hoisted(() => {
                 ...group,
                 id: group.id ?? state.nextGroupId++,
             }))
-            const groupIds = new Set(groups.map((group) => group.id))
+            const groupIds = new Set(groups.map(group => group.id))
 
             const items = doc.items.map((item: ItemInfo) => ({
                 ...item,
                 id: item.id ?? state.nextItemId++,
             }))
 
-            if (
-                items.some((item) => !item.itemIconGroupId || !groupIds.has(item.itemIconGroupId))
-            ) {
+            if (items.some(item => !item.itemIconGroupId || !groupIds.has(item.itemIconGroupId))) {
                 return {
                     code: 409,
                     msg: 'item references unknown group',

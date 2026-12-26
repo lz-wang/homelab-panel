@@ -7,7 +7,7 @@ function createImage(url: string): Promise<HTMLImageElement> {
     return new Promise((resolve, reject) => {
         const image = new Image()
         image.addEventListener('load', () => resolve(image))
-        image.addEventListener('error', (error) => reject(error))
+        image.addEventListener('error', error => reject(error))
         image.src = url
     })
 }
@@ -36,7 +36,7 @@ export async function getCroppedImgBlob(imageSrc: string, pixelCrop: Area): Prom
         FAVICON_OUTPUT_SIZE,
     )
 
-    return new Promise((resolve) => {
-        canvas.toBlob((blob) => resolve(blob), 'image/png')
+    return new Promise(resolve => {
+        canvas.toBlob(blob => resolve(blob), 'image/png')
     })
 }

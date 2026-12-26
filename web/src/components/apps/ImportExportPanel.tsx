@@ -27,13 +27,13 @@ export function ImportExportPanel() {
     const notify = useNotify()
     const confirm = useConfirm()
     const { t } = useTranslation()
-    const load = usePanelStore((s) => s.load)
-    const panelConfig = usePanelStore((s) => s.panelConfig)
-    const groups = usePanelStore((s) => s.groups)
-    const items = usePanelStore((s) => s.items)
-    const setPanelConfig = usePanelStore((s) => s.setPanelConfig)
-    const upsertGroup = usePanelStore((s) => s.upsertGroup)
-    const addItems = usePanelStore((s) => s.addItems)
+    const load = usePanelStore(s => s.load)
+    const panelConfig = usePanelStore(s => s.panelConfig)
+    const groups = usePanelStore(s => s.groups)
+    const items = usePanelStore(s => s.items)
+    const setPanelConfig = usePanelStore(s => s.setPanelConfig)
+    const upsertGroup = usePanelStore(s => s.upsertGroup)
+    const addItems = usePanelStore(s => s.addItems)
     const inputRef = useRef<HTMLInputElement | null>(null)
     const [exporting, setExporting] = useState(false)
     const [importing, setImporting] = useState(false)
@@ -44,8 +44,8 @@ export function ImportExportPanel() {
                 version: 1,
                 exportedAt: new Date().toISOString(),
                 panel: panelConfig,
-                groups: groups.map((group) => {
-                    const groupItems = items.filter((item) => item.itemIconGroupId === group.id)
+                groups: groups.map(group => {
+                    const groupItems = items.filter(item => item.itemIconGroupId === group.id)
                     return { group, items: groupItems }
                 }),
             },
@@ -104,7 +104,7 @@ export function ImportExportPanel() {
 
                 if (!groupId) continue
 
-                const entryItems = entry.items.map((item) => cleanItem(item, groupId))
+                const entryItems = entry.items.map(item => cleanItem(item, groupId))
 
                 if (entryItems.length) {
                     const itemRes = await addItems(entryItems)
@@ -166,7 +166,7 @@ export function ImportExportPanel() {
                 hidden
                 type="file"
                 accept="application/json,.json"
-                onChange={(event) => handleFile(event.target.files?.[0])}
+                onChange={event => handleFile(event.target.files?.[0])}
             />
         </Stack>
     )

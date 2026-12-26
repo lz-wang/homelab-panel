@@ -27,7 +27,7 @@ function BoolField({
     return (
         <FormControlLabel
             control={
-                <Switch checked={checked} onChange={(event) => onChange(event.target.checked)} />
+                <Switch checked={checked} onChange={event => onChange(event.target.checked)} />
             }
             label={label}
         />
@@ -64,8 +64,8 @@ function normalizeForm(config: PanelConfig): PanelConfig {
 }
 
 function useSettingsForm() {
-    const panelConfig = usePanelStore((s) => s.panelConfig)
-    const setPanelConfig = usePanelStore((s) => s.setPanelConfig)
+    const panelConfig = usePanelStore(s => s.panelConfig)
+    const setPanelConfig = usePanelStore(s => s.setPanelConfig)
     const [form, setForm] = useState<PanelConfig>(() => normalizeForm(panelConfig))
     const { loading: saving, run } = useApiAction()
     const initialFaviconRef = useRef(panelConfig.faviconSrc)
@@ -76,7 +76,7 @@ function useSettingsForm() {
     }, [panelConfig])
 
     function patch(partial: Partial<PanelConfig>) {
-        setForm((prev) => ({ ...prev, ...partial }))
+        setForm(prev => ({ ...prev, ...partial }))
     }
 
     async function handleSave() {
@@ -85,7 +85,7 @@ function useSettingsForm() {
             successMessage: faviconChanged
                 ? t('settings.faviconSavedHint')
                 : t('common.saveSuccess'),
-            errorMessage: (response) => `${t('common.saveFail')}:${response.msg}`,
+            errorMessage: response => `${t('common.saveFail')}:${response.msg}`,
         })
         if (faviconChanged) {
             initialFaviconRef.current = form.faviconSrc

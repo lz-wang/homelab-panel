@@ -26,10 +26,10 @@ export function NotifyProvider({ children }: { children: React.ReactNode }) {
         }
 
         return {
-            success: (message) => show('success', message),
-            error: (message) => show('error', message),
-            warning: (message) => show('warning', message),
-            info: (message) => show('info', message),
+            success: message => show('success', message),
+            error: message => show('error', message),
+            warning: message => show('warning', message),
+            info: message => show('info', message),
         }
     }, [])
 

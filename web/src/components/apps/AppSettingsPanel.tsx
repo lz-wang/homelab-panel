@@ -11,6 +11,7 @@ import { AppIcon } from '@/components/common/AppIcon'
 import { ColorSwatchPicker } from '@/components/common/ColorSwatchPicker'
 import { useTranslation } from '@/locales'
 import type { ItemInfo } from '@/types/panel'
+
 import { BoolField, Section, SettingsSaveButton, useSettingsForm } from './SettingsShared'
 
 const appCardGridMinWidth = 200
@@ -108,7 +109,7 @@ export function AppSettingsPanel() {
                 <BoolField
                     checked={form.iconTextInfoShowDescription ?? false}
                     label={t('settings.showDesc')}
-                    onChange={(checked) => patch({ iconTextInfoShowDescription: checked })}
+                    onChange={checked => patch({ iconTextInfoShowDescription: checked })}
                 />
 
                 <Box>
@@ -129,10 +130,10 @@ export function AppSettingsPanel() {
                     select
                     label={t('settings.cardRatio')}
                     value={form.appCardAspectRatio ?? 'auto'}
-                    onChange={(event) => patch({ appCardAspectRatio: event.target.value })}
+                    onChange={event => patch({ appCardAspectRatio: event.target.value })}
                     fullWidth
                 >
-                    {appCardAspectRatioOptions.map((option) => (
+                    {appCardAspectRatioOptions.map(option => (
                         <MenuItem key={option.value} value={option.value}>
                             {option.label}
                         </MenuItem>
@@ -142,7 +143,7 @@ export function AppSettingsPanel() {
                 <ColorSwatchPicker
                     label={t('settings.defaultColor')}
                     value={form.appCardDefaultColor ?? '#2196F3'}
-                    onChange={(value) => patch({ appCardDefaultColor: value })}
+                    onChange={value => patch({ appCardDefaultColor: value })}
                 />
             </Section>
             <SettingsSaveButton saving={saving} onSave={handleSave} />

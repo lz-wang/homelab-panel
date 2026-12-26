@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+
 import type { FrontendPanel } from '@/api/adapters'
 import { API_SUCCESS_CODE, type ApiResponse } from '@/api/apiResult'
 import { getPanel, type PanelDocument, savePanel } from '@/api/panel'
@@ -190,56 +191,56 @@ export const usePanelStore = create<PanelStore>()(
                 }
             },
 
-            setPanelConfig: (panelConfig) => {
+            setPanelConfig: panelConfig => {
                 const nextPanelConfig = sanitizePanelConfig(panelConfig)
                 set({ panelConfig: nextPanelConfig })
                 return persistPanel(get, set, { panelConfig: nextPanelConfig })
             },
             resetPanelConfig: () => set({ panelConfig: sanitizePanelConfig({}) }),
 
-            replaceGroups: (groups) => persistPanel(get, set, { groups }),
-            replaceItems: (items) => persistPanel(get, set, { items }),
+            replaceGroups: groups => persistPanel(get, set, { groups }),
+            replaceItems: items => persistPanel(get, set, { items }),
 
-            upsertGroup: (group) => {
+            upsertGroup: group => {
                 const prior = get().groups
-                const exists = Boolean(group.id && prior.some((g) => g.id === group.id))
+                const exists = Boolean(group.id && prior.some(g => g.id === group.id))
                 const groups = exists
-                    ? prior.map((g) => (g.id === group.id ? { ...g, ...group } : g))
+                    ? prior.map(g => (g.id === group.id ? { ...g, ...group } : g))
                     : [...prior, group]
                 return persistPanel(get, set, { groups })
             },
-            deleteGroups: (ids) => {
+            deleteGroups: ids => {
                 const idSet = new Set(ids)
-                const groups = get().groups.filter((g) => !g.id || !idSet.has(g.id))
+                const groups = get().groups.filter(g => !g.id || !idSet.has(g.id))
                 const items = get().items.filter(
-                    (it) => !it.itemIconGroupId || !idSet.has(it.itemIconGroupId),
+                    it => !it.itemIconGroupId || !idSet.has(it.itemIconGroupId),
                 )
                 return persistPanel(get, set, { groups, items })
             },
 
-            upsertItem: (item) => {
+            upsertItem: item => {
                 const prior = get().items
-                const exists = Boolean(item.id && prior.some((it) => it.id === item.id))
+                const exists = Boolean(item.id && prior.some(it => it.id === item.id))
                 const items = exists
-                    ? prior.map((it) => (it.id === item.id ? { ...it, ...item } : it))
+                    ? prior.map(it => (it.id === item.id ? { ...it, ...item } : it))
                     : [...prior, item]
                 return persistPanel(get, set, { items })
             },
-            deleteItems: (ids) => {
+            deleteItems: ids => {
                 const idSet = new Set(ids)
-                const items = get().items.filter((it) => !it.id || !idSet.has(it.id))
+                const items = get().items.filter(it => !it.id || !idSet.has(it.id))
                 return persistPanel(get, set, { items })
             },
-            addItems: (incoming) => {
+            addItems: incoming => {
                 const items = [...get().items, ...incoming]
                 return persistPanel(get, set, { items })
             },
 
-            setSiteName: (name) => persistPanel(get, set, { siteName: name }),
+            setSiteName: name => persistPanel(get, set, { siteName: name }),
         }),
         {
             name: 'panelStorage',
-            partialize: (state) => ({
+            partialize: state => ({
                 rightSiderCollapsed: state.rightSiderCollapsed,
                 leftSiderCollapsed: state.leftSiderCollapsed,
                 panelConfig: state.panelConfig,

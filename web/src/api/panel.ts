@@ -11,14 +11,14 @@ export interface PanelDocument {
 }
 
 export function getPanel() {
-    return get<PanelWire>({ url: '/panel' }).then((res) => ({
+    return get<PanelWire>({ url: '/panel' }).then(res => ({
         ...res,
         data: res.code === 0 ? toFrontendPanel(res.data) : (null as unknown as PanelDocument),
     }))
 }
 
 export function savePanel(doc: PanelDocument) {
-    return put<PanelWire>({ url: '/panel', data: toBackendPanel(doc) }).then((res) => ({
+    return put<PanelWire>({ url: '/panel', data: toBackendPanel(doc) }).then(res => ({
         ...res,
         data: res.code === 0 ? toFrontendPanel(res.data) : (null as unknown as PanelDocument),
     }))

@@ -7,6 +7,7 @@ vi.mock('@/api/request', () => ({
 }))
 
 import { del, get, post } from '@/api/request'
+
 import { deletes, getList, toFrontendFile, uploadFiles, uploadImg } from './files'
 
 describe('toFrontendFile', () => {

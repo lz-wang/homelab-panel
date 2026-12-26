@@ -18,6 +18,7 @@ import { type ComponentType, useEffect, useState } from 'react'
 
 import { FileManagerPanel } from '@/features/files/FileManagerPanel'
 import { useTranslation } from '@/locales'
+
 import { AboutPanel } from './AboutPanel'
 import { AppSettingsPanel } from './AppSettingsPanel'
 import { GroupManager } from './GroupManager'
@@ -82,11 +83,11 @@ interface Props {
 export function AppStarter({ open, onClose }: Props) {
     const { t } = useTranslation()
     const [activeKey, setActiveKey] = useState<SettingsPanelKey>(apps[0].key)
-    const active = apps.find((item) => item.key === activeKey) ?? apps[0]
+    const active = apps.find(item => item.key === activeKey) ?? apps[0]
     const ActiveComponent = active.component
 
     useEffect(() => {
-        if (!apps.some((app) => app.key === activeKey)) setActiveKey(apps[0].key)
+        if (!apps.some(app => app.key === activeKey)) setActiveKey(apps[0].key)
     }, [activeKey])
 
     return (
@@ -115,11 +116,11 @@ export function AppStarter({ open, onClose }: Props) {
                         width: { xs: '100%', sm: 220 },
                         borderRight: { sm: 1 },
                         borderBottom: { xs: 1, sm: 0 },
-                        borderColor: (theme) => alpha(theme.palette.divider, 0.5),
+                        borderColor: theme => alpha(theme.palette.divider, 0.5),
                         overflow: 'auto',
                     }}
                 >
-                    {apps.map((app) => (
+                    {apps.map(app => (
                         <ListItemButton
                             key={app.key}
                             selected={app.key === activeKey}

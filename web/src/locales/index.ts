@@ -42,7 +42,7 @@ export function t(key: string, params?: MessageParams): string {
 }
 
 export function useTranslation() {
-    const lang = useLocaleStore((s) => s.lang)
+    const lang = useLocaleStore(s => s.lang)
     return { t, lang }
 }
 

@@ -9,6 +9,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+
 import { login } from '@/api/admin'
 import { API_SUCCESS_CODE } from '@/api/apiResult'
 import { useApiAction } from '@/hooks/useApiAction'
@@ -17,7 +18,7 @@ import { useAuthStore } from '@/store/auth'
 
 export default function Login() {
     const navigate = useNavigate()
-    const setToken = useAuthStore((s) => s.setToken)
+    const setToken = useAuthStore(s => s.setToken)
     const [password, setPassword] = useState('')
     const { loading, run } = useApiAction()
     const { t } = useTranslation()
@@ -57,12 +58,12 @@ export default function Login() {
                         </Typography>
                         <TextField
                             value={password}
-                            onChange={(event) => setPassword(event.target.value)}
+                            onChange={event => setPassword(event.target.value)}
                             placeholder={t('login.passwordPlaceholder')}
                             type="password"
                             fullWidth
                             autoFocus
-                            onKeyDown={(event) => {
+                            onKeyDown={event => {
                                 if (event.key === 'Enter') handleSubmit()
                             }}
                             slotProps={{
