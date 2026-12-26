@@ -43,6 +43,9 @@ make web-check
 make web-test
 make web-build
 make web
+make go-check
+make go-test
+make go-build
 make build
 make all
 make version
@@ -55,6 +58,12 @@ make test-frontend
 make clean
 make serve
 ```
+
+`go-check` / `go-test` / `go-build` are the standard Go entries (from the
+project-standards `go.mk` template): `go mod verify` + `go vet`, plain `go
+test`, and the binary build. `build` is kept as an alias of `go-build`; `check`
+runs `go-check` after the frontend checks; `test-backend` remains the
+coverage-reporting test entry.
 
 Frontend-only work should usually run commands from `web/`:
 
