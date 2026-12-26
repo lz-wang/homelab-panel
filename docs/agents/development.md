@@ -7,7 +7,7 @@
 ## 环境要求
 
 - Go 1.27
-- Node.js 26 / pnpm 12.31.0
+- Node.js 26 / pnpm (按 `web/package.json` 锁定的版本)
 - 前端依赖以 `web/pnpm-lock.yaml` 为准
 
 ## 从源码构建
@@ -35,21 +35,27 @@ make build
 | --- | --- |
 | `make help` | 查看可用目标 |
 | `make web-ci-install` | 安装锁定的前端依赖 |
-| `make web-check` | 执行前端静态检查 |
+| `make web-check` | 执行前端静态检查，含类型感知规则 |
 | `make web-test` | 运行前端单元测试 |
 | `make web-build` | 构建前端 |
 | `make web` | 构建 React 前端 |
-| `make build` | 构建前端并生成 Go 二进制 |
+| `make go-check` | 构建前端，再运行 go mod verify 和 go vet |
+| `make go-test` | 构建前端，再运行不带覆盖率的 Go 测试 |
+| `make go-build` | 构建前端并嵌入 Go 二进制，默认禁用 CGO |
+| `make test-backend` / `make test-frontend` | 分别执行后端或前端覆盖率测试 |
+| `make build` | 等同于 `make go-build` |
 | `make all` | 完整构建 |
 | `make version` | 打印解析后的版本号 |
 | `make dist` | 六平台交叉编译并打包发布档 |
 | `make fmt` | 格式化前后端代码 |
-| `make check` | 静态检查 |
+| `make check` | 构建前端，执行 `web-check` 和 `go-check` |
 | `make test` | 运行前后端测试并生成覆盖率 |
 | `make clean` | 清理构建、运行和测试产物 |
 | `make serve` | 本地构建并启动服务 |
 
 ## 前端开发
+
+TypeScript 和 TSX 用 4 个空格缩进。Oxfmt 和 Oxlint 分别读取 `web/.oxfmtrc.json`、`web/.oxlintrc.json`。用 `pnpm check` 覆盖类型感知检查。排查单项问题时，在 `web/` 运行 `pnpm lint` 或 `pnpm format:check`。
 
 ```bash
 cd web
@@ -69,8 +75,11 @@ pnpm format
 
 ## 后端开发
 
+从仓库根目录执行。先运行 `make web` 生成 `web/dist/`，再按需运行以下单项检查。
+
 ```bash
 gofmt -w main.go internal
+go mod verify
 go vet ./...
 go test ./...
 CGO_ENABLED=0 go build -o /tmp/homelab-panel-test -ldflags "-s -w" .
@@ -161,36 +170,46 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
 ```bash
 make dist VERSION=0.0.0-dev
 cd dist && shasum -a 256 -c *.sha256
-tar -tzf homelab-panel_0.0.0-dev_darwin_arm64.tar.gz   # 顶层只有 homelab-panel
+tar -tzf homelab-panel_0.0.0-dev_darwin_arm64.tar.gz   # 检查顶层的 homelab-panel 和 LICENSE
 ```
 
-正式发布流程：
+构建通过 `-X main.version=` 注入版本。历史两段式标签不作为正式版本。禁止移动或重建公开标签。修复已发布版本时递增补丁版本号。
 
-1. 跑完整门禁：`make fmt`、`make check`、`make test`、`git diff --check`。
+### 发布步骤
+
+1. 依次运行 `make fmt`、`make check`、`make test`、`git diff --check`。
 2. 把 `CHANGELOG.md` 的 `[Unreleased]` 定稿为 `[x.y.z] - yyyy-mm-dd`，
    用 `bash scripts/release-notes.sh x.y.z` 本地预检发布说明。
 3. 以 `chore(release): release vX.Y.Z` 提交 CHANGELOG 定稿。
-4. 创建 annotated tag 并推送：`git tag -a vX.Y.Z` → `git push origin main vX.Y.Z`。
+4. 确认授权后创建附注标签并推送。`git tag -a vX.Y.Z` → `git push origin main vX.Y.Z`。
 5. 验收：Actions 全绿、GitHub Release 13 个资产且说明与 CHANGELOG 一致、
    WebDAV 镜像目录、`lz-wang/homebrew-tap` 出现对应 Formula 提交。
 
-推送 tag 会触发真实发布且 Release 直接公开，执行前应向使用者确认。
+推送发布标签会立即公开版本，执行前确认授权。
+
+### 发布核查
+
+- [发布工作流](../../.github/workflows/release.yml)由标签推送触发。手动运行时，`version` 必须填已推送的 `vX.Y.Z` 标签。禁止填分支名或本地标签。
+- `prepare` 校验标签、`make version`、非空发布说明和 `HOMEBREW_TAP_TOKEN`。令牌须有 `lz-wang/homebrew-tap` 的读取和推送权限。不要把令牌值写入文件、日志或文档。
+- `verify` 通过后，`publish` 在单个运行器上构建六个平台。发布说明只取自 CHANGELOG。重跑发布时用 `--clobber` 覆盖已有资产，不单独发布裸二进制。
+- 以 GitHub Release 为准。WebDAV 镜像失败不阻断发布。另查 `/Shares/github/<owner>/<repo>/<x.y.z>/` 下相同的 13 个文件。
+- `homebrew` 跳过非最新版本。它用四份公开校验值生成 `Formula/homelab-panel.rb`。仅当 `brew audit --strict`、`brew install`、`brew test` 全部通过才推送。单独核实 tap 提交。
+- 配置凭据后，`notify` 通过 Pushover 发送结果。缺少凭据时跳过。
 
 ## 提交前检查
 
-代码变更提交前建议执行：
-
-```bash
-make fmt
-make check
-make test
-git diff --check
-```
+任一端改动代码后执行[完整验证](../../AGENTS.md#验证与交付)。用单项命令定位失败原因。修复后重新执行完整流程。`make fmt` 会运行 gofmt、Oxlint 自动修复和 Oxfmt。
 
 ## MCP 领域与权限
 
-MCP 和 Web 都只是 transport adapter：所有面板业务规则位于 `internal/panel.Service`。MCP DTO 不得直接操作 `data.Store`。MCP 有 6 个读取工具和 9 个写入工具；`get_panel` 已包含 typed settings，不要增加重复的 `get_settings`。
+`/api/v1/mcp` 使用 Streamable HTTP。请求体上限为 1 MiB。仅接受空或同源的 Origin，跨源请求返回 403。
 
-Token scope 只有 `read` 和 `write`。认证中间件把 scope 写入请求 context，Streamable HTTP server 据此选择只读或完整 tool surface；不要只在 tool callback 内返回 forbidden。没有 scope 的历史 token 必须继续按 `write` 处理。
+在 `internal/mcpserver` 下，服务装配见 `server.go`，认证与权限见 `auth.go`、`context.go`、`token.go`，DTO 与转换见 `types.go`、`convert.go`。[客户端指南](../guides/mcp.md)中的工具名省略了 `homelab_panel_` 前缀。实际注册见 `tools_read.go` 与 `tools_write.go`。
 
-`delete_group` 禁止隐式 cascade；`reorder_groups` 与 `reorder_apps` 必须要求当前目标集合的所有 ID 恰好一次。`patch_settings` 仅暴露 typed 字段，配置 JSON 的解码、校验和编码统一经 `internal/panel/settings.go`。
+通过 `POST /api/v1/mcp/token` 可签发多个独立的 Bearer 令牌。界面默认 `read`，API 省略 scope 时兼容为 `write`。明文只返回一次。仅保存 SHA-256 摘要和展示前缀。用 `DELETE /api/v1/mcp/token/:prefix` 撤销单个令牌。缺失或未知令牌返回 401。禁用 MCP 或权限值无效时返回 403。
+
+MCP 与 Web 的业务规则统一由 `internal/panel.Service` 实现。MCP DTO 不直接读写 `data.Store`。`get_panel` 已返回带类型的配置，不新增 `get_settings`。
+
+认证中间件把权限写入请求上下文。解析器为 `read` 令牌只提供 6 个读取工具，为 `write` 令牌提供全部 15 个工具。旧令牌的空权限按 `write` 处理。禁止将未知权限提升为 `write`。
+
+`delete_group` 禁止级联删除。`reorder_groups` 与 `reorder_apps` 要求当前目标集合的每个 ID 恰好出现一次。`patch_settings` 只暴露带类型的字段。配置 JSON 的解码、校验和编码统一经 `internal/panel/settings.go`。
