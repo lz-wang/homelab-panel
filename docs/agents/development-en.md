@@ -7,7 +7,7 @@ This document is for building from source, testing, and contributing. For normal
 ## Requirements
 
 - Go 1.27
-- Node.js 26 / pnpm 12.31.0
+- Node.js 26 / pnpm (use the version in `web/package.json`)
 - Frontend dependencies are locked by `web/pnpm-lock.yaml`
 
 ## Build From Source
@@ -39,17 +39,23 @@ Start a local service:
 | `make web-test` | Run frontend unit tests |
 | `make web-build` | Build the frontend |
 | `make web` | Build the React frontend |
-| `make build` | Build the frontend and Go binary |
+| `make go-check` | Build the frontend, verify Go modules and run go vet |
+| `make go-test` | Build the frontend and run Go tests without coverage |
+| `make go-build` | Build the frontend and embed it in the Go binary with CGO disabled by default |
+| `make test-backend` / `make test-frontend` | Run coverage tests for one side |
+| `make build` | Alias for `make go-build` |
 | `make all` | Full build |
 | `make version` | Print the resolved version |
 | `make dist` | Cross-build six platforms and package release archives |
 | `make fmt` | Format frontend and backend code |
-| `make check` | Run static checks |
+| `make check` | Build the frontend, run `web-check` and `go-check` |
 | `make test` | Run frontend and backend tests with coverage |
 | `make clean` | Remove build, runtime, and test outputs |
 | `make serve` | Build and start the local service |
 
 ## Frontend Development
+
+Use four spaces for TypeScript and TSX. Oxfmt and Oxlint use `web/.oxfmtrc.json` and `web/.oxlintrc.json`. Use `pnpm check` for type-aware linting. To isolate failures, run `pnpm lint` or `pnpm format:check` in `web/`.
 
 ```bash
 cd web
@@ -69,8 +75,11 @@ pnpm format
 
 ## Backend Development
 
+Run the following commands from the repository root. Run `make web` first to populate `web/dist/`.
+
 ```bash
 gofmt -w main.go internal
+go mod verify
 go vet ./...
 go test ./...
 CGO_ENABLED=0 go build -o /tmp/homelab-panel-test -ldflags "-s -w" .
@@ -167,35 +176,44 @@ Local verification:
 ```bash
 make dist VERSION=0.0.0-dev
 cd dist && shasum -a 256 -c *.sha256
-tar -tzf homelab-panel_0.0.0-dev_darwin_arm64.tar.gz   # top level: homelab-panel only
+tar -tzf homelab-panel_0.0.0-dev_darwin_arm64.tar.gz   # check for homelab-panel and LICENSE
 ```
 
-The official release flow:
+The build injects the version with `-X main.version=`. Legacy two-part tags do not select a release version. Do not move or recreate a public tag. Use a new patch version for corrections.
+
+### Release procedure
 
 1. Run the full gate: `make fmt`, `make check`, `make test`, `git diff --check`.
 2. Finalize the `CHANGELOG.md` `[Unreleased]` section as `[x.y.z] - yyyy-mm-dd`,
    and preview the notes with `bash scripts/release-notes.sh x.y.z`.
 3. Commit the finalized CHANGELOG as `chore(release): release vX.Y.Z`.
-4. Create an annotated tag and push: `git tag -a vX.Y.Z` → `git push origin main vX.Y.Z`.
+4. Confirm authorization before you create and push the annotated tag. `git tag -a vX.Y.Z` → `git push origin main vX.Y.Z`.
 5. Verify: green Actions run, 13 GitHub Release assets whose notes match the
    CHANGELOG, the WebDAV mirror directory, and the Formula commit in
    `lz-wang/homebrew-tap`.
 
-Pushing the tag triggers a real release and publishes it immediately; confirm
-with the user before pushing.
+Confirm authorization before pushing. A tag push immediately publishes a public release.
+
+### Release checks
+
+- [Release automation](../../.github/workflows/release.yml) runs on a tag push. Manual runs require a published `vX.Y.Z` tag in `version`. Branches and local tags are invalid.
+- `prepare` checks the tag, `make version`, nonempty release notes and `HOMEBREW_TAP_TOKEN`. Keep the token out of source files, logs and documentation. It needs read and push access to `lz-wang/homebrew-tap`.
+- After `verify`, `publish` packages all six targets on one runner. The notes come from CHANGELOG. Release retries replace existing assets with `--clobber`. Do not publish raw binaries.
+- GitHub Release is authoritative. A failed WebDAV mirror does not fail the release. Check the same 13 files at `/Shares/github/<owner>/<repo>/<x.y.z>/`.
+- `homebrew` skips stale releases. It uses four public checksums to generate `Formula/homelab-panel.rb`. It pushes only after `brew audit --strict`, `brew install` and `brew test` succeed. Check the tap commit independently.
+- `notify` sends the result through Pushover when credentials are present.
 
 ## Pre-Commit Checks
 
-Before committing code changes, run:
-
-```bash
-make fmt
-make check
-make test
-git diff --check
-```
+For every code change, follow the [validation requirements](../../AGENTS.md#验证与交付). Run individual commands to diagnose failures. Then repeat the full sequence. The `make fmt` target runs gofmt, Oxlint fixes and Oxfmt.
 
 ## MCP Domain and Permissions
+
+The Streamable HTTP endpoint is `/api/v1/mcp`. Limit request bodies to 1 MiB. Allow an empty or same-origin Origin header. Return 403 for a different origin.
+
+In `internal/mcpserver`, see `server.go` for assembly, `auth.go`, `context.go` and `token.go` for authentication, and `types.go` and `convert.go` for DTOs. The tool names in [the client guide](../guides/mcp-en.md) omit the `homelab_panel_` prefix. Check registrations in `tools_read.go` and `tools_write.go`.
+
+Use `POST /api/v1/mcp/token` to issue independent bearer tokens. The UI defaults to `read`. The API defaults to `write` if scope is absent. Return plaintext once. Store only a SHA-256 digest and display prefix. Revoke one token with `DELETE /api/v1/mcp/token/:prefix`. Missing or unrecognized tokens return 401. Disabled MCP and invalid scopes return 403.
 
 MCP and the Web UI are transport adapters only: all panel rules belong in `internal/panel.Service`. MCP DTOs must never access `data.Store` directly. MCP has six read tools and nine write tools; `get_panel` already contains typed settings, so do not add a duplicate `get_settings`.
 
