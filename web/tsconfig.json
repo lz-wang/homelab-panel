@@ -1,7 +1,5 @@
 {
     "compilerOptions": {
-        "baseUrl": ".",
-        "ignoreDeprecations": "6.0",
         "module": "ESNext",
         "target": "ESNext",
         "lib": ["DOM", "DOM.Iterable", "ESNext"],
@@ -18,7 +16,12 @@
         "paths": {
             "@/*": ["./src/*"]
         },
-        "types": ["vite/client", "node"]
+        "types": ["vite/client", "node"],
+        "noEmit": true,
+        "isolatedModules": true,
+        "noUnusedParameters": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUncheckedSideEffectImports": true
     },
     "include": ["src"],
     "exclude": ["node_modules", "dist"]

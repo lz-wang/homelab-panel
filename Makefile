@@ -53,7 +53,10 @@ help:
 	@echo "Usage: make <target>"
 	@echo ""
 	@echo "Targets:"
-	@echo "  web            Build React frontend"
+	@echo "  web-ci-install Install frontend dependencies from the lockfile"
+	@echo "  web-check      Run Oxlint, Oxfmt checks, and TypeScript"
+	@echo "  web-test       Run frontend tests without coverage"
+	@echo "  web, web-build Build React frontend"
 	@echo "  build          Build Go backend binary"
 	@echo "  all            Build frontend and backend"
 	@echo "  version        Print the resolved version"
@@ -68,8 +71,18 @@ help:
 	@echo ""
 	@echo "Version: $(PANEL_VERSION)"
 
-web:
-	cd $(WEB_DIR) && npm run build
+web: web-build
+
+PNPM ?= pnpm
+.PHONY: web-ci-install web-check web-test web-build
+web-ci-install:
+	$(PNPM) -C $(WEB_DIR) install --frozen-lockfile
+web-check:
+	$(PNPM) -C $(WEB_DIR) check
+web-test:
+	$(PNPM) -C $(WEB_DIR) test
+web-build:
+	$(PNPM) -C $(WEB_DIR) build
 
 build: web
 	$(GOENV) go build -o $(BIN) $(LDFLAGS) $(GO_MAIN)
@@ -124,12 +137,11 @@ dist: web
 
 fmt:
 	gofmt -w main.go internal
-	cd $(WEB_DIR) && npm run lint:fix
+	$(PNPM) -C $(WEB_DIR) lint:fix
+	$(PNPM) -C $(WEB_DIR) format
 
-check: web
+check: web web-check
 	go vet ./...
-	cd $(WEB_DIR) && npm run type-check
-	cd $(WEB_DIR) && npm run lint
 
 test: test-backend test-frontend
 
@@ -147,7 +159,7 @@ test-backend: web
 
 test-frontend:
 	@echo "========== Frontend tests (Vitest) =========="
-	cd $(WEB_DIR) && npx vitest run --coverage
+	$(PNPM) -C $(WEB_DIR) test:coverage
 	@echo ""
 	@echo "Frontend coverage report: $(COVERAGE_DIR)/frontend/index.html"
 

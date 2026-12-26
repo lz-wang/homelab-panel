@@ -53,6 +53,16 @@ describe('useBrowseMode', () => {
         expect(localStorage.getItem(BROWSING_AS_GUEST_KEY)).toBeNull()
     })
 
+    it('同批次连续切换两次保留原始状态', () => {
+        const { result } = renderHook(() => useBrowseMode())
+        act(() => {
+            result.current.toggleBrowseMode()
+            result.current.toggleBrowseMode()
+        })
+        expect(result.current.browsingAsGuest).toBe(false)
+        expect(localStorage.getItem(BROWSING_AS_GUEST_KEY)).toBeNull()
+    })
+
     it('checking → admin 不改变浏览模式', () => {
         localStorage.setItem(BROWSING_AS_GUEST_KEY, '1')
         const { result } = renderHook(() => useBrowseMode())

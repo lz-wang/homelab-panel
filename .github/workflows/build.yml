@@ -40,19 +40,24 @@ jobs:
           fi
           echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
         with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: web/package-lock.json
+          package_json_file: web/package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
 
       - name: Build frontend
         working-directory: web
         run: |
-          npm ci --prefer-offline --no-audit
-          npm run lint
-          npm run build
+          pnpm install --frozen-lockfile
+          pnpm check
+          pnpm build
 
   test:
     # Node 24 based official actions require runner v2.327.1 or later.
@@ -61,23 +66,28 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
         with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: web/package-lock.json
+          package_json_file: web/package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
 
       - name: Install frontend dependencies
         working-directory: web
-        run: npm ci --prefer-offline --no-audit
+        run: pnpm install --frozen-lockfile
 
       - name: Run frontend tests
         working-directory: web
         run: |
-          npm run lint
-          npm run build
-          npm run test:coverage
+          pnpm check
+          pnpm build
+          pnpm test:coverage
 
       - name: Set up Go
         uses: actions/setup-go@v6
@@ -144,18 +154,23 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
         with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: web/package-lock.json
+          package_json_file: web/package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
 
       - name: Build frontend
         working-directory: web
         run: |
-          npm ci --prefer-offline --no-audit
-          npm run build
+          pnpm install --frozen-lockfile
+          pnpm build
 
       - name: Set up Go
         uses: actions/setup-go@v6
