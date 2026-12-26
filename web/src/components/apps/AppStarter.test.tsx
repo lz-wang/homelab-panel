@@ -4,15 +4,20 @@ import { describe, expect, it, vi } from 'vitest'
 import { AppStarter } from './AppStarter'
 
 vi.mock('@/api/files', () => ({
-    getList: vi.fn().mockResolvedValue({ code: 0, msg: 'OK', data: { list: [], count: 0 } }),
-    uploadFiles: vi.fn(),
-    deletes: vi.fn(),
+    getList: vi
+        .fn<typeof import('@/api/files').getList>()
+        .mockResolvedValue({ code: 0, msg: 'OK', data: { list: [], count: 0 } }),
+    uploadFiles: vi.fn<typeof import('@/api/files').uploadFiles>(),
+    deletes: vi.fn<typeof import('@/api/files').deletes>(),
 }))
 
 // mock 返回值必须是稳定引用：FileManagerPanel 的 loadFiles 以 notify 为依赖，
 // 每次渲染返回新对象会触发无限重载循环，导致「暂无文件」闪烁、断言竞态失败。
-const mockNotify = { success: vi.fn(), error: vi.fn() }
-const mockConfirm = vi.fn()
+const mockNotify = {
+    success: vi.fn<(message: string) => void>(),
+    error: vi.fn<(message: string) => void>(),
+}
+const mockConfirm = vi.fn<(options: unknown) => Promise<boolean>>()
 
 vi.mock('@/components/common/NotifyProvider', () => ({
     useNotify: () => mockNotify,

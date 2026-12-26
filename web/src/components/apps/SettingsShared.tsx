@@ -5,7 +5,7 @@ import Stack from '@mui/material/Stack'
 import Switch from '@mui/material/Switch'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { useApiAction } from '@/hooks/useApiAction'
 import { useTranslation } from '@/locales'
@@ -71,9 +71,13 @@ function useSettingsForm() {
     const initialFaviconRef = useRef(panelConfig.faviconSrc)
     const { t } = useTranslation()
 
-    useEffect(() => {
+    // store 中的 panelConfig 变化时重置表单草稿；
+    // 渲染期对比上次引用（React 官方的 props→state 同步模式），避免 effect 内同步 setState。
+    const [prevPanelConfig, setPrevPanelConfig] = useState(panelConfig)
+    if (prevPanelConfig !== panelConfig) {
+        setPrevPanelConfig(panelConfig)
         setForm(normalizeForm(panelConfig))
-    }, [panelConfig])
+    }
 
     function patch(partial: Partial<PanelConfig>) {
         setForm(prev => ({ ...prev, ...partial }))
@@ -95,12 +99,18 @@ function useSettingsForm() {
     return { form, patch, handleSave, saving }
 }
 
-function SettingsSaveButton({ saving, onSave }: { saving: boolean; onSave: () => void }) {
+function SettingsSaveButton({
+    saving,
+    onSave,
+}: {
+    saving: boolean
+    onSave: () => void | Promise<void>
+}) {
     const { t } = useTranslation()
 
     return (
         <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
-            <Button startIcon={<SaveIcon />} loading={saving} onClick={onSave}>
+            <Button startIcon={<SaveIcon />} loading={saving} onClick={() => void onSave()}>
                 {t('common.save')}
             </Button>
         </Stack>

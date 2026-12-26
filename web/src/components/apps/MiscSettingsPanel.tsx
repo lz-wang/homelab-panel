@@ -239,7 +239,7 @@ function BackupRestoreSection() {
                             <Button
                                 startIcon={<CloudDownloadIcon />}
                                 loading={exporting}
-                                onClick={handleExport}
+                                onClick={() => void handleExport()}
                             >
                                 {t('settings.backupBtn')}
                             </Button>
@@ -260,7 +260,7 @@ function BackupRestoreSection() {
                 hidden
                 type="file"
                 accept="application/json,.json"
-                onChange={event => handleFile(event.target.files?.[0])}
+                onChange={event => void handleFile(event.target.files?.[0])}
             />
         </>
     )

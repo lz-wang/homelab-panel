@@ -165,13 +165,15 @@ export function MCPSettingsPanel() {
     const [tokenDialog, setTokenDialog] = useState<string | null>(null)
     const [tokenScope, setTokenScope] = useState<'read' | 'write'>('read')
 
-    const refresh = useCallback(async () => {
-        const response = await getMCPSettings()
-        if (response.code === API_SUCCESS_CODE) setSettings(response.data)
+    // getMCPSettings 走 http 封装不会 reject；用 then 回调更新，挂载加载不经 effect 同步 setState。
+    const refresh = useCallback(() => {
+        void getMCPSettings().then(response => {
+            if (response.code === API_SUCCESS_CODE) setSettings(response.data)
+        })
     }, [])
 
     useEffect(() => {
-        void refresh()
+        refresh()
     }, [refresh])
 
     async function copyText(text: string, source: HTMLElement, hint = t('mcp.copied')) {
@@ -195,7 +197,7 @@ export function MCPSettingsPanel() {
         })
         if (response?.code === API_SUCCESS_CODE) {
             setTokenDialog(response.data.token)
-            void refresh()
+            refresh()
         }
     }
 
@@ -230,7 +232,7 @@ export function MCPSettingsPanel() {
                         <Switch
                             checked={settings.enabled}
                             disabled={loading}
-                            onChange={event => updateEnabled(event.target.checked)}
+                            onChange={event => void updateEnabled(event.target.checked)}
                         />
                     }
                     label={t('mcp.enableMcp')}
@@ -255,7 +257,7 @@ export function MCPSettingsPanel() {
                                     aria-label={t('mcp.copyEndpointAria')}
                                     edge="end"
                                     onClick={event =>
-                                        copyText(
+                                        void copyText(
                                             endpoint,
                                             event.currentTarget,
                                             t('mcp.endpointCopied'),
@@ -286,7 +288,7 @@ export function MCPSettingsPanel() {
                         variant="contained"
                         startIcon={<AddOutlinedIcon />}
                         disabled={loading}
-                        onClick={handleGenerate}
+                        onClick={() => void handleGenerate()}
                     >
                         {t('mcp.generateToken')}
                     </Button>
@@ -317,17 +319,20 @@ export function MCPSettingsPanel() {
                         key={tok.prefix}
                         token={tok}
                         loading={loading}
-                        onDelete={() => handleDeleteToken(tok.prefix)}
+                        onDelete={() => void handleDeleteToken(tok.prefix)}
                     />
                 ))}
             </Section>
 
-            <ClientConfigs endpoint={endpoint} onCopy={copyText} />
+            <ClientConfigs
+                endpoint={endpoint}
+                onCopy={(text, source, hint) => void copyText(text, source, hint)}
+            />
 
             <TokenRevealDialog
                 open={tokenDialog !== null}
                 token={tokenDialog ?? ''}
-                onCopy={(text, source) => copyText(text, source, t('mcp.tokenCopied'))}
+                onCopy={(text, source) => void copyText(text, source, t('mcp.tokenCopied'))}
                 onClose={() => setTokenDialog(null)}
             />
         </Stack>

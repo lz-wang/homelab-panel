@@ -90,7 +90,11 @@ export function FaviconCropDialog({ imageSrc, onCancel, onConfirm }: FaviconCrop
                     <Button onClick={onCancel} disabled={uploading}>
                         {t('common.cancel')}
                     </Button>
-                    <Button variant="contained" loading={uploading} onClick={handleConfirm}>
+                    <Button
+                        variant="contained"
+                        loading={uploading}
+                        onClick={() => void handleConfirm()}
+                    >
                         {t('settings.confirmCrop')}
                     </Button>
                 </Stack>

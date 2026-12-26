@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { validateSession } from '@/api/session'
 
+type StubResponse = { ok: boolean; status: number; json: () => Promise<unknown> }
+
 function mockFetch(response: { ok: boolean; status: number; json: unknown }) {
     vi.stubGlobal(
         'fetch',
-        vi.fn().mockResolvedValue({
+        vi.fn<() => Promise<StubResponse>>().mockResolvedValue({
             ok: response.ok,
             status: response.status,
             json: async () => response.json,
@@ -60,7 +62,7 @@ describe('validateSession', () => {
     it('treats an unparseable success body as ok:false', async () => {
         vi.stubGlobal(
             'fetch',
-            vi.fn().mockResolvedValue({
+            vi.fn<() => Promise<StubResponse>>().mockResolvedValue({
                 ok: true,
                 status: 200,
                 json: async () => {

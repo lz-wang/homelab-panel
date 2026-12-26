@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ColorModeSelector } from '@/components/apps/ColorModeSelector'
 
-const { setMode } = vi.hoisted(() => ({ setMode: vi.fn() }))
+const { setMode } = vi.hoisted(() => ({
+    setMode: vi.fn<(mode: 'system' | 'light' | 'dark') => void>(),
+}))
 
 vi.mock('@mui/material/styles', async importOriginal => {
     const actual = await importOriginal<typeof import('@mui/material/styles')>()

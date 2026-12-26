@@ -17,7 +17,7 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { useConfirm } from '@/components/common/ConfirmProvider'
 import { useNotify } from '@/components/common/NotifyProvider'
@@ -52,9 +52,12 @@ export function GroupManager() {
     const [title, setTitle] = useState('')
     const [savingGroup, setSavingGroup] = useState(false)
 
-    useEffect(() => {
+    // store 分组变化时重置本地排序草稿；渲染期对比上次引用，避免 effect 内同步 setState。
+    const [prevStoreGroups, setPrevStoreGroups] = useState(storeGroups)
+    if (prevStoreGroups !== storeGroups) {
+        setPrevStoreGroups(storeGroups)
         setGroups(storeGroups)
-    }, [storeGroups])
+    }
 
     function openEdit(group?: ItemIconGroup) {
         setEditing(group ?? {})
@@ -128,7 +131,11 @@ export function GroupManager() {
                     <Button startIcon={<AddIcon />} onClick={() => openEdit()}>
                         {t('common.add')}
                     </Button>
-                    <Button startIcon={<SaveIcon />} loading={savingSort} onClick={handleSaveSort}>
+                    <Button
+                        startIcon={<SaveIcon />}
+                        loading={savingSort}
+                        onClick={() => void handleSaveSort()}
+                    >
                         {t('common.saveSort')}
                     </Button>
                 </Stack>
@@ -167,7 +174,7 @@ export function GroupManager() {
                                     </IconButton>
                                 </Tooltip>
                                 <Tooltip title={t('common.delete')}>
-                                    <IconButton onClick={() => handleDelete(group)}>
+                                    <IconButton onClick={() => void handleDelete(group)}>
                                         <DeleteIcon fontSize="small" />
                                     </IconButton>
                                 </Tooltip>
@@ -206,7 +213,7 @@ export function GroupManager() {
                     <Button variant="text" disabled={savingGroup} onClick={() => setEditing(null)}>
                         {t('common.cancel')}
                     </Button>
-                    <Button loading={savingGroup} onClick={handleSaveGroup}>
+                    <Button loading={savingGroup} onClick={() => void handleSaveGroup()}>
                         {t('common.confirm')}
                     </Button>
                 </DialogActions>

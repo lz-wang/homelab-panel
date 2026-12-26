@@ -60,7 +60,7 @@ export function AboutPanel() {
 
     useEffect(() => {
         let active = true
-        getAbout().then(res => {
+        void getAbout().then(res => {
             if (active && res.code === 0) setInfo(res.data)
         })
         return () => {

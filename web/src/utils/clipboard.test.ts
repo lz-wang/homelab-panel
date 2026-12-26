@@ -23,7 +23,7 @@ describe('copyToClipboard', () => {
     })
 
     it('uses navigator.clipboard.writeText when available', async () => {
-        const writeText = vi.fn().mockResolvedValue(undefined)
+        const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined)
         setClipboard({ writeText })
 
         const ok = await copyToClipboard('hello')
@@ -35,7 +35,7 @@ describe('copyToClipboard', () => {
     it('falls back to execCommand when clipboard API is missing (HTTP insecure context)', async () => {
         // 模拟 http://192.168.x.x：非安全上下文下 navigator.clipboard 为 undefined
         setClipboard(undefined)
-        const execCommand = vi.fn().mockReturnValue(true)
+        const execCommand = vi.fn<() => boolean>().mockReturnValue(true)
         setExecCommand(execCommand)
 
         const ok = await copyToClipboard('hello')
@@ -45,9 +45,11 @@ describe('copyToClipboard', () => {
     })
 
     it('falls back when navigator.clipboard.writeText rejects', async () => {
-        const writeText = vi.fn().mockRejectedValue(new Error('denied'))
+        const writeText = vi
+            .fn<(text: string) => Promise<void>>()
+            .mockRejectedValue(new Error('denied'))
         setClipboard({ writeText })
-        const execCommand = vi.fn().mockReturnValue(true)
+        const execCommand = vi.fn<() => boolean>().mockReturnValue(true)
         setExecCommand(execCommand)
 
         const ok = await copyToClipboard('hello')
@@ -66,7 +68,7 @@ describe('copyToClipboard', () => {
         previousFocus.focus()
 
         const text = 'first line\nsecond line'
-        const execCommand = vi.fn(() => {
+        const execCommand = vi.fn<() => boolean>(() => {
             const input = dialog.querySelector('textarea')
             expect(input).toBe(document.activeElement)
             expect(input?.value.slice(input.selectionStart, input.selectionEnd)).toBe(text)
@@ -83,7 +85,7 @@ describe('copyToClipboard', () => {
 
     it('returns false when the temporary input cannot take focus', async () => {
         vi.spyOn(HTMLTextAreaElement.prototype, 'focus').mockImplementation(() => {})
-        const execCommand = vi.fn().mockReturnValue(true)
+        const execCommand = vi.fn<() => boolean>().mockReturnValue(true)
         setClipboard(undefined)
         setExecCommand(execCommand)
 
@@ -94,7 +96,7 @@ describe('copyToClipboard', () => {
 
     it('returns false when both methods fail', async () => {
         setClipboard(undefined)
-        setExecCommand(vi.fn().mockReturnValue(false))
+        setExecCommand(vi.fn<() => boolean>().mockReturnValue(false))
 
         const ok = await copyToClipboard('hello')
 
