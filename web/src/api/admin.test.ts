@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/api/request', () => ({
-    post: vi.fn(),
-    del: vi.fn(),
-    put: vi.fn(),
+    post: vi.fn<typeof post>(),
+    del: vi.fn<typeof del>(),
+    put: vi.fn<typeof put>(),
 }))
 
 import { changePassword, login, logout } from '@/api/admin'

@@ -23,7 +23,7 @@ export default function NotFound() {
                 <Typography variant="h2" color="white" sx={{ fontWeight: 700 }}>
                     404
                 </Typography>
-                <Button onClick={() => navigate('/')}>{t('home.backHome')}</Button>
+                <Button onClick={() => void navigate('/')}>{t('home.backHome')}</Button>
             </Stack>
         </Box>
     )

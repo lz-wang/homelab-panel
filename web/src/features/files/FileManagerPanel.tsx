@@ -43,7 +43,8 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
     const { t } = useTranslation()
     const inputRef = useRef<HTMLInputElement | null>(null)
     const [files, setFiles] = useState<FileInfo[]>([])
-    const [loading, setLoading] = useState(false)
+    // 挂载即开始首次加载，loading 初始为 true；effect 内不再同步 setState。
+    const [loading, setLoading] = useState(true)
     const [uploading, setUploading] = useState(false)
     const [keyword, setKeyword] = useState('')
     const [kindFilter, setKindFilter] = useState<FileKindFilter>('all')
@@ -74,38 +75,36 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
     }, [files, keyword, kindFilter])
 
     const pageCount = Math.max(1, Math.ceil(filteredFiles.length / pageSize))
-    const pagedFiles = filteredFiles.slice((page - 1) * pageSize, page * pageSize)
+    // 列表缩短时在渲染期收敛页码，替代 effect 内 clamp。
+    const currentPage = Math.min(page, pageCount)
+    const pagedFiles = filteredFiles.slice((currentPage - 1) * pageSize, currentPage * pageSize)
     const pagedSelectedIds = pagedFiles
         .filter(file => selectedIds.includes(file.id))
         .map(file => file.id)
     const isCurrentPageSelected =
         Boolean(pagedFiles.length) && pagedSelectedIds.length === pagedFiles.length
 
-    const loadFiles = useCallback(async () => {
-        setLoading(true)
-
-        try {
-            const res = await getList()
-
-            if (res.code === 0) setFiles(res.data.list)
-            else notify.error(t('files.listLoadFail', { msg: res.msg }))
-        } finally {
-            setLoading(false)
-        }
+    // getList 走 http 封装，失败也返回标准化响应而非 reject，这里只需 then/finally。
+    const loadFiles = useCallback((): Promise<void> => {
+        return getList()
+            .then(res => {
+                if (res.code === 0) setFiles(res.data.list)
+                else notify.error(t('files.listLoadFail', { msg: res.msg }))
+            })
+            .finally(() => {
+                setLoading(false)
+            })
     }, [notify, t])
 
-    useEffect(() => {
-        loadFiles()
+    // 手动刷新与上传/删除后的重载：在事件处理器里同步标记 loading。
+    const reloadFiles = useCallback((): Promise<void> => {
+        setLoading(true)
+        return loadFiles()
     }, [loadFiles])
 
-    // Reset pagination when any filter input changes.
     useEffect(() => {
-        setPage(1)
-    }, [keyword, kindFilter, pageSize])
-
-    useEffect(() => {
-        setPage(current => Math.min(current, pageCount))
-    }, [pageCount])
+        void loadFiles()
+    }, [loadFiles])
 
     function toggleFile(fileId: number, checked: boolean) {
         setSelectedIds(prev =>
@@ -139,7 +138,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                 notify.success(t('files.uploadSuccess', { count: successCount }))
                 if (res.data.errFiles.length)
                     notify.error(t('files.uploadFailErr', { files: res.data.errFiles.join(', ') }))
-                await loadFiles()
+                await reloadFiles()
             } else {
                 notify.error(t('files.uploadFailMsg', { msg: res.msg }))
             }
@@ -163,7 +162,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
 
         if (res.code === 0) {
             notify.success(t('common.deleteSuccess'))
-            await loadFiles()
+            await reloadFiles()
         } else {
             notify.error(`${t('common.deleteFail')}:${res.msg}`)
         }
@@ -188,7 +187,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
         if (res.code === 0) {
             notify.success(t('common.deleteSuccess'))
             setSelectedIds([])
-            await loadFiles()
+            await reloadFiles()
         } else {
             notify.error(`${t('common.deleteFail')}:${res.msg}`)
         }
@@ -216,7 +215,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                         color="error"
                         startIcon={<DeleteIcon />}
                         disabled={!selectedIds.length}
-                        onClick={handleBatchDelete}
+                        onClick={() => void handleBatchDelete()}
                     >
                         {t('files.batchDelete')}
                     </Button>
@@ -224,7 +223,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                         variant="outlined"
                         startIcon={<RefreshIcon />}
                         loading={loading}
-                        onClick={loadFiles}
+                        onClick={() => void reloadFiles()}
                     >
                         {t('common.refresh')}
                     </Button>
@@ -246,7 +245,10 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                 <TextField
                     label={t('files.searchPlaceholder')}
                     value={keyword}
-                    onChange={event => setKeyword(event.target.value)}
+                    onChange={event => {
+                        setKeyword(event.target.value)
+                        setPage(1)
+                    }}
                     fullWidth
                     size="small"
                 />
@@ -255,7 +257,10 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                     <Select
                         label={t('files.typeLabel')}
                         value={kindFilter}
-                        onChange={event => setKindFilter(event.target.value as FileKindFilter)}
+                        onChange={event => {
+                            setKindFilter(event.target.value as FileKindFilter)
+                            setPage(1)
+                        }}
                     >
                         <MenuItem value="all">{t('files.typeAll')}</MenuItem>
                         <MenuItem value="image">{t('files.typeImage')}</MenuItem>
@@ -267,7 +272,10 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                     <Select
                         label={t('files.pageSizeLabel')}
                         value={pageSize}
-                        onChange={event => setPageSize(Number(event.target.value))}
+                        onChange={event => {
+                            setPageSize(Number(event.target.value))
+                            setPage(1)
+                        }}
                     >
                         {pageSizeOptions.map(option => (
                             <MenuItem key={option} value={option}>
@@ -372,7 +380,9 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                                 <Tooltip title={t('common.copyUrl')}>
                                     <IconButton
                                         size="small"
-                                        onClick={event => copyUrl(file.src, event.currentTarget)}
+                                        onClick={event =>
+                                            void copyUrl(file.src, event.currentTarget)
+                                        }
                                     >
                                         <ContentCopyIcon fontSize="small" />
                                     </IconButton>
@@ -381,7 +391,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                                     <IconButton
                                         size="small"
                                         color="error"
-                                        onClick={() => handleDelete(file)}
+                                        onClick={() => void handleDelete(file)}
                                     >
                                         <DeleteIcon fontSize="small" />
                                     </IconButton>
@@ -396,7 +406,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                 <Stack direction="row" sx={{ justifyContent: 'center' }}>
                     <Pagination
                         count={pageCount}
-                        page={page}
+                        page={currentPage}
                         onChange={(_, value) => setPage(value)}
                     />
                 </Stack>
@@ -411,7 +421,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                 hidden
                 multiple
                 type="file"
-                onChange={event => handleUpload(event.target.files)}
+                onChange={event => void handleUpload(event.target.files)}
             />
         </Stack>
     )

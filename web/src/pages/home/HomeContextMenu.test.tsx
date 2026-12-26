@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
+import type { ItemInfo } from '@/types/panel'
+
 import { HomeContextMenu, type HomeContextMenuState } from './HomeContextMenu'
 
 vi.mock('@mui/material/Menu', () => ({
@@ -36,10 +38,10 @@ describe('HomeContextMenu', () => {
             <HomeContextMenu
                 contextMenu={contextMenu}
                 canManage={false}
-                onClose={vi.fn()}
-                onEdit={vi.fn()}
-                onCopy={vi.fn()}
-                onDelete={vi.fn()}
+                onClose={vi.fn<() => void>()}
+                onEdit={vi.fn<(item: ItemInfo) => void>()}
+                onCopy={vi.fn<(item: ItemInfo) => void>()}
+                onDelete={vi.fn<(item: ItemInfo) => void>()}
             />,
         )
 
@@ -53,10 +55,10 @@ describe('HomeContextMenu', () => {
             <HomeContextMenu
                 contextMenu={contextMenu}
                 canManage
-                onClose={vi.fn()}
-                onEdit={vi.fn()}
-                onCopy={vi.fn()}
-                onDelete={vi.fn()}
+                onClose={vi.fn<() => void>()}
+                onEdit={vi.fn<(item: ItemInfo) => void>()}
+                onCopy={vi.fn<(item: ItemInfo) => void>()}
+                onDelete={vi.fn<(item: ItemInfo) => void>()}
             />,
         )
 

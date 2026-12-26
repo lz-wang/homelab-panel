@@ -189,9 +189,18 @@ export function ColorSwatchPicker({ label, value, onChange }: Props) {
                     {label}
                 </Typography>
                 <Box
-                    role="group"
+                    component="fieldset"
                     aria-label={label}
-                    sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, minWidth: 0 }}
+                    sx={{
+                        // fieldset 语义化分组；重置浏览器默认样式保持原视觉。
+                        border: 'none',
+                        p: 0,
+                        m: 0,
+                        minWidth: 0,
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: 1,
+                    }}
                 >
                     {quickColors.map(color => (
                         <ColorSwatchButton

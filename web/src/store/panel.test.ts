@@ -23,12 +23,12 @@ const apiMock = vi.hoisted(() => {
 
     return {
         state,
-        getPanel: vi.fn(async () => ({
+        getPanel: vi.fn<typeof import('@/api/panel').getPanel>(async () => ({
             code: 0,
             msg: 'OK',
             data: state.panel,
         })),
-        savePanel: vi.fn(async (doc: PanelDocument) => {
+        savePanel: vi.fn<typeof import('@/api/panel').savePanel>(async (doc: PanelDocument) => {
             const groups = doc.groups.map((group: ItemIconGroup) => ({
                 ...group,
                 id: group.id ?? state.nextGroupId++,
@@ -41,10 +41,11 @@ const apiMock = vi.hoisted(() => {
             }))
 
             if (items.some(item => !item.itemIconGroupId || !groupIds.has(item.itemIconGroupId))) {
+                // 与真实 savePanel 一致：失败分支的 data 以 null 充当 PanelDocument。
                 return {
                     code: 409,
                     msg: 'item references unknown group',
-                    data: null,
+                    data: null as unknown as PanelDocument,
                 }
             }
 
@@ -72,17 +73,17 @@ describe('panel store', () => {
     beforeEach(async () => {
         const values = new Map<string, string>()
         const storage = {
-            getItem: vi.fn((key: string) => values.get(key) ?? null),
-            setItem: vi.fn((key: string, value: string) => {
+            getItem: vi.fn<Storage['getItem']>((key: string) => values.get(key) ?? null),
+            setItem: vi.fn<Storage['setItem']>((key: string, value: string) => {
                 values.set(key, value)
             }),
-            removeItem: vi.fn((key: string) => {
+            removeItem: vi.fn<Storage['removeItem']>((key: string) => {
                 values.delete(key)
             }),
-            clear: vi.fn(() => {
+            clear: vi.fn<Storage['clear']>(() => {
                 values.clear()
             }),
-            key: vi.fn((index: number) => Array.from(values.keys())[index] ?? null),
+            key: vi.fn<Storage['key']>((index: number) => Array.from(values.keys())[index] ?? null),
             get length() {
                 return values.size
             },

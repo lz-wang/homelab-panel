@@ -14,7 +14,7 @@ import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import Stack from '@mui/material/Stack'
 import { alpha } from '@mui/material/styles'
-import { type ComponentType, useEffect, useState } from 'react'
+import { type ComponentType, useState } from 'react'
 
 import { FileManagerPanel } from '@/features/files/FileManagerPanel'
 import { useTranslation } from '@/locales'
@@ -83,12 +83,10 @@ interface Props {
 export function AppStarter({ open, onClose }: Props) {
     const { t } = useTranslation()
     const [activeKey, setActiveKey] = useState<SettingsPanelKey>(apps[0].key)
+    // activeKey 只会由下面的 apps 列表点击写入；find 的兜底已保证渲染安全，
+    // 无需再用 effect 校验重置（原 effect 为不可达防御分支，且会同步 setState）。
     const active = apps.find(item => item.key === activeKey) ?? apps[0]
     const ActiveComponent = active.component
-
-    useEffect(() => {
-        if (!apps.some(app => app.key === activeKey)) setActiveKey(apps[0].key)
-    }, [activeKey])
 
     return (
         <Dialog

@@ -1,9 +1,13 @@
+import type { AxiosRequestConfig } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// 拦截器回调的入参形态：测试只关心 headers 的就地写入。
+type InterceptorHandler = (config: { headers: Record<string, string> }) => unknown
+
 const mocks = vi.hoisted(() => ({
-    get: vi.fn(),
-    request: vi.fn(),
-    interceptorUse: vi.fn(),
+    get: vi.fn<(url: string, config?: AxiosRequestConfig) => Promise<unknown>>(),
+    request: vi.fn<(config: AxiosRequestConfig) => Promise<unknown>>(),
+    interceptorUse: vi.fn<(handler: InterceptorHandler) => number>(),
 }))
 
 vi.mock('axios', () => {
@@ -22,7 +26,11 @@ vi.mock('axios', () => {
 
 vi.mock('@/store/auth', () => ({
     useAuthStore: {
-        getState: () => ({ token: 'tok-abc', status: 'admin', clearToken: vi.fn() }),
+        getState: () => ({
+            token: 'tok-abc',
+            status: 'admin',
+            clearToken: vi.fn<() => void>(),
+        }),
     },
 }))
 
@@ -34,7 +42,7 @@ const registeredInterceptor = mocks.interceptorUse.mock.calls[0]?.[0]
 describe('request interceptor', () => {
     it('attaches the bearer token from the auth store', () => {
         const fn = registeredInterceptor
-        expect(typeof fn).toBe('function')
+        if (typeof fn !== 'function') throw new Error('request interceptor was not registered')
         const config: { headers: Record<string, string> } = { headers: {} }
         expect(fn(config)).toBe(config)
         expect(config.headers.Authorization).toBe('Bearer tok-abc')

@@ -8,7 +8,7 @@ import { useBrowseMode } from './useBrowseMode'
 
 const BROWSING_AS_GUEST_KEY = 'homelab-panel:browsing-as-guest'
 
-vi.mock('@/api/session', () => ({ validateSession: vi.fn() }))
+vi.mock('@/api/session', () => ({ validateSession: vi.fn<typeof validateSession>() }))
 
 describe('useBrowseMode', () => {
     beforeEach(() => {

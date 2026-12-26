@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/api/request', () => ({
-    post: vi.fn(),
-    get: vi.fn(),
-    del: vi.fn(),
+    post: vi.fn<typeof post>(),
+    get: vi.fn<typeof get>(),
+    del: vi.fn<typeof del>(),
 }))
 
 import { del, get, post } from '@/api/request'

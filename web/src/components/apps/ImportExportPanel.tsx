@@ -148,7 +148,7 @@ export function ImportExportPanel() {
                 <Button
                     startIcon={<CloudDownloadIcon />}
                     loading={exporting}
-                    onClick={handleExport}
+                    onClick={() => void handleExport()}
                 >
                     {t('settings.backupBtn')}
                 </Button>
@@ -166,7 +166,7 @@ export function ImportExportPanel() {
                 hidden
                 type="file"
                 accept="application/json,.json"
-                onChange={event => handleFile(event.target.files?.[0])}
+                onChange={event => void handleFile(event.target.files?.[0])}
             />
         </Stack>
     )

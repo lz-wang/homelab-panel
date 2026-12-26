@@ -79,13 +79,17 @@ export default function Home() {
 
     // 仅明确验证为 guest 后才复位管理 UI；checking/admin 都不动。
     // 浏览模式选择独立保留，只有主动切换或退出登录时才更新。
-    useEffect(() => {
-        if (authStore.status !== 'guest') return
+    // 采用渲染期调整（对比上次渲染值）替代 effect 内同步 setState，避免级联渲染。
+    const [prevAuthStatus, setPrevAuthStatus] = useState(authStore.status)
+    if (prevAuthStatus !== authStore.status) {
+        setPrevAuthStatus(authStore.status)
 
-        setSettingsOpen(false)
-        setContextMenu(null)
-        setEditItemOpen(false)
-    }, [authStore.status, setEditItemOpen])
+        if (authStore.status === 'guest') {
+            setSettingsOpen(false)
+            setContextMenu(null)
+            setEditItemOpen(false)
+        }
+    }
 
     useEffect(() => {
         void loadPanel()
@@ -95,13 +99,16 @@ export default function Home() {
         if (panelConfig.logoText) document.title = panelConfig.logoText
     }, [panelConfig.logoText])
 
-    useEffect(() => {
-        if (!browsingAsGuest) return
+    const [prevBrowsingAsGuest, setPrevBrowsingAsGuest] = useState(browsingAsGuest)
+    if (prevBrowsingAsGuest !== browsingAsGuest) {
+        setPrevBrowsingAsGuest(browsingAsGuest)
 
-        setSettingsOpen(false)
-        setContextMenu(null)
-        setEditItemOpen(false)
-    }, [browsingAsGuest, setEditItemOpen])
+        if (browsingAsGuest) {
+            setSettingsOpen(false)
+            setContextMenu(null)
+            setEditItemOpen(false)
+        }
+    }
 
     function getSourceGroupIndex(group: ItemGroup, fallbackIndex: number) {
         if (!group.id) return fallbackIndex
@@ -140,7 +147,7 @@ export default function Home() {
             setSettingsOpen(false)
             setContextMenu(null)
             setEditItemOpen(false)
-            navigate('/login')
+            void navigate('/login')
         }
     }
 
@@ -206,7 +213,7 @@ export default function Home() {
                                         variant="contained"
                                         startIcon={<AddIcon />}
                                         loading={creatingFirstGroup}
-                                        onClick={handleAddFirstItem}
+                                        onClick={() => void handleAddFirstItem()}
                                     >
                                         {t('home.addFirstApp')}
                                     </Button>
@@ -239,7 +246,7 @@ export default function Home() {
                                     panelConfig={panelConfig}
                                     onAddItem={handleAddItem}
                                     onToggleSort={setGroupSortStatus}
-                                    onSaveSort={handleSaveSort}
+                                    onSaveSort={group => void handleSaveSort(group)}
                                     onCancelSort={handleCancelSort}
                                     onDragStart={(groupIndex, itemIndex) =>
                                         setDragState({ groupIndex, itemIndex })
@@ -260,17 +267,17 @@ export default function Home() {
                 canManage={canManage}
                 onClose={() => setContextMenu(null)}
                 onEdit={handleEditItem}
-                onCopy={handleCopyItem}
-                onDelete={handleDelete}
+                onCopy={item => void handleCopyItem(item)}
+                onDelete={item => void handleDelete(item)}
             />
 
             <HomeFloatingActions
                 canManage={loggedInAsAdmin}
                 browsingAsGuest={browsingAsGuest}
                 onOpenSettings={() => setSettingsOpen(true)}
-                onLogin={() => navigate('/login')}
+                onLogin={() => void navigate('/login')}
                 onToggleBrowseMode={toggleBrowseMode}
-                onLogout={handleLogout}
+                onLogout={() => void handleLogout()}
             />
 
             {settingsOpen && loggedInAsAdmin && (

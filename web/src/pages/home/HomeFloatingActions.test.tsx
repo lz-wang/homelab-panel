@@ -22,10 +22,10 @@ function clickTooltipButton(title: string) {
 
 function createHandlers() {
     return {
-        onLogin: vi.fn(),
-        onOpenSettings: vi.fn(),
-        onToggleBrowseMode: vi.fn(),
-        onLogout: vi.fn(),
+        onLogin: vi.fn<() => void>(),
+        onOpenSettings: vi.fn<() => void>(),
+        onToggleBrowseMode: vi.fn<() => void>(),
+        onLogout: vi.fn<() => void>(),
     }
 }
 

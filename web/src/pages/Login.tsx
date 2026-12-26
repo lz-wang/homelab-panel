@@ -7,7 +7,7 @@ import InputAdornment from '@mui/material/InputAdornment'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { login } from '@/api/admin'
@@ -22,6 +22,12 @@ export default function Login() {
     const [password, setPassword] = useState('')
     const { loading, run } = useApiAction()
     const { t } = useTranslation()
+    const passwordInputRef = useRef<HTMLInputElement>(null)
+
+    // 登录页唯一入口是密码输入框：挂载后聚焦（等价 autoFocus，用 DOM 同步 effect 表达）。
+    useEffect(() => {
+        passwordInputRef.current?.focus()
+    }, [])
 
     async function handleSubmit() {
         const res = await run(() => login(password), {
@@ -31,11 +37,11 @@ export default function Login() {
         if (res?.code !== API_SUCCESS_CODE) return
 
         setToken(res.data.token)
-        navigate('/')
+        void navigate('/')
     }
 
     function handleBrowseOnly() {
-        navigate('/')
+        void navigate('/')
     }
 
     return (
@@ -62,9 +68,9 @@ export default function Login() {
                             placeholder={t('login.passwordPlaceholder')}
                             type="password"
                             fullWidth
-                            autoFocus
+                            inputRef={passwordInputRef}
                             onKeyDown={event => {
-                                if (event.key === 'Enter') handleSubmit()
+                                if (event.key === 'Enter') void handleSubmit()
                             }}
                             slotProps={{
                                 input: {
@@ -77,7 +83,11 @@ export default function Login() {
                             }}
                         />
                         <Stack direction="row" spacing={2}>
-                            <Button sx={{ flex: 1 }} loading={loading} onClick={handleSubmit}>
+                            <Button
+                                sx={{ flex: 1 }}
+                                loading={loading}
+                                onClick={() => void handleSubmit()}
+                            >
                                 {t('login.loginButton')}
                             </Button>
                             <Button sx={{ flex: 1 }} color="success" onClick={handleBrowseOnly}>

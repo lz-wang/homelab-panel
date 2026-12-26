@@ -45,7 +45,7 @@ export function useFavicon() {
                 if (cancelled) return
                 if (res.status === 404) {
                     const store = usePanelStore.getState()
-                    store.setPanelConfig({ ...store.panelConfig, faviconSrc: undefined })
+                    void store.setPanelConfig({ ...store.panelConfig, faviconSrc: undefined })
                 }
             })
             .catch(() => {

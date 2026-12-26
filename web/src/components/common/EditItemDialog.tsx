@@ -62,6 +62,28 @@ type GroupOption = ItemIconGroup & { inputValue?: string }
 
 const filterGroups = createFilterOptions<GroupOption>()
 
+function buildForm(
+    item: ItemInfo | null,
+    itemIconGroupId: number | undefined,
+    appCardDefaultColor: string | undefined,
+): ItemInfo {
+    const itemIcon = item?.icon
+
+    return {
+        ...defaultItem,
+        ...item,
+        icon: {
+            ...defaultIcon,
+            ...itemIcon,
+            backgroundColor:
+                itemIcon?.backgroundColor ?? appCardDefaultColor ?? defaultIcon.backgroundColor,
+            color: itemIcon?.color ?? defaultIcon.color,
+            text: itemIcon?.text ?? defaultIcon.text,
+        },
+        itemIconGroupId: item?.itemIconGroupId ?? itemIconGroupId,
+    }
+}
+
 // 卡片单击打开编辑后，短时间内忽略落在遮罩上的关闭动作，
 // 避免习惯性双击的第二次点击落在遮罩上把刚打开的弹窗立即关闭。
 const backdropDismissGuardMs = 300
@@ -100,27 +122,31 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
         onClose()
     }
 
-    useEffect(() => {
-        if (!open) return
-
-        const itemIcon = item?.icon
-
-        setForm({
-            ...defaultItem,
-            ...item,
-            icon: {
-                ...defaultIcon,
-                ...itemIcon,
-                backgroundColor:
-                    itemIcon?.backgroundColor ??
-                    panelConfig.appCardDefaultColor ??
-                    defaultIcon.backgroundColor,
-                color: itemIcon?.color ?? defaultIcon.color,
-                text: itemIcon?.text ?? defaultIcon.text,
-            },
-            itemIconGroupId: item?.itemIconGroupId ?? itemIconGroupId,
+    // open / item / 分组 / 默认色任一变化时重置表单草稿（仅在打开状态下）；
+    // 渲染期对比上次来源（React 官方的 props→state 同步模式），避免 effect 内同步 setState。
+    const [lastResetSource, setLastResetSource] = useState(() => ({
+        open,
+        item,
+        itemIconGroupId,
+        appCardDefaultColor: panelConfig.appCardDefaultColor,
+    }))
+    if (
+        lastResetSource.open !== open ||
+        lastResetSource.item !== item ||
+        lastResetSource.itemIconGroupId !== itemIconGroupId ||
+        lastResetSource.appCardDefaultColor !== panelConfig.appCardDefaultColor
+    ) {
+        setLastResetSource({
+            open,
+            item,
+            itemIconGroupId,
+            appCardDefaultColor: panelConfig.appCardDefaultColor,
         })
-    }, [item, itemIconGroupId, open, panelConfig.appCardDefaultColor])
+
+        if (open) {
+            setForm(buildForm(item, itemIconGroupId, panelConfig.appCardDefaultColor))
+        }
+    }
 
     function patchIcon(partial: Partial<ItemIconType>) {
         setForm(prev => ({
@@ -394,7 +420,7 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                         <Autocomplete<GroupOption>
                             fullWidth
                             value={selectedGroup}
-                            onChange={(_, newValue) => handleGroupChange(newValue)}
+                            onChange={(_, newValue) => void handleGroupChange(newValue)}
                             filterOptions={(options, params) => {
                                 const filtered = filterGroups(options, params)
                                 const value = params.inputValue.trim()
@@ -506,7 +532,7 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                             startIcon={<ContentCopyIcon />}
                             loading={copying}
                             disabled={saving || deleting}
-                            onClick={handleCopy}
+                            onClick={() => void handleCopy()}
                         >
                             {t('editItem.copyBtn')}
                         </Button>
@@ -516,7 +542,7 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                             startIcon={<DeleteIcon />}
                             loading={deleting}
                             disabled={saving || copying}
-                            onClick={handleDelete}
+                            onClick={() => void handleDelete()}
                         >
                             {t('common.delete')}
                         </Button>
@@ -535,7 +561,7 @@ export function EditItemDialog({ open, item, itemIconGroupId, onClose, onSaved }
                     startIcon={<CheckIcon />}
                     loading={saving}
                     disabled={copying || deleting}
-                    onClick={handleSave}
+                    onClick={() => void handleSave()}
                 >
                     {t('common.confirm')}
                 </Button>

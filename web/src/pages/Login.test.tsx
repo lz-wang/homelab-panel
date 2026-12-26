@@ -5,14 +5,17 @@ import { useAuthStore } from '@/store/auth'
 
 import Login from './Login'
 
-const mockNavigate = vi.fn()
+const mockNavigate = vi.fn<(path: string) => void>()
 
 vi.mock('react-router-dom', () => ({
     useNavigate: () => mockNavigate,
 }))
 
 vi.mock('@/hooks/useApiAction', () => ({
-    useApiAction: () => ({ loading: false, run: vi.fn() }),
+    useApiAction: () => ({
+        loading: false,
+        run: vi.fn<(action: () => Promise<unknown>) => Promise<unknown>>(),
+    }),
 }))
 
 describe('Login', () => {
@@ -37,5 +40,12 @@ describe('Login', () => {
         render(<Login />)
 
         expect(screen.queryByText(/Powered By/i)).not.toBeInTheDocument()
+    })
+
+    it('渲染后自动聚焦密码输入框', () => {
+        render(<Login />)
+
+        // autoFocus 改为挂载时聚焦（等价 UX），回归断言焦点仍落在密码框上。
+        expect(screen.getByPlaceholderText('请输入密码')).toHaveFocus()
     })
 })

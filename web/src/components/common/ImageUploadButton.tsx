@@ -75,7 +75,7 @@ export function ImageUploadButton({ label, value, onChange }: Props) {
                 hidden
                 type="file"
                 accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon"
-                onChange={event => handleFileChange(event.target.files?.[0])}
+                onChange={event => void handleFileChange(event.target.files?.[0])}
             />
             <FilePickerDialog
                 open={pickerOpen}

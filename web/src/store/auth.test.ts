@@ -4,7 +4,7 @@ import { validateSession } from '@/api/session'
 import { useAuthStore } from '@/store/auth'
 
 vi.mock('@/api/session', () => ({
-    validateSession: vi.fn(),
+    validateSession: vi.fn<typeof validateSession>(),
 }))
 
 const validateSessionMock = vi.mocked(validateSession)

@@ -11,7 +11,7 @@ import Slider from '@mui/material/Slider'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { getList } from '@/api/files'
 import { useTranslation } from '@/locales'
@@ -140,10 +140,19 @@ function RemoteFaviconDialog({
 }: RemoteFaviconDialogProps) {
     const [url, setUrl] = useState(initialValue)
     const { t } = useTranslation()
+    const urlInputRef = useRef<HTMLInputElement>(null)
 
-    useEffect(() => {
+    // 打开或初始值变化时重置草稿；渲染期对比上次值，避免 effect 内同步 setState。
+    const [lastSync, setLastSync] = useState({ open, initialValue })
+    if (lastSync.open !== open || lastSync.initialValue !== initialValue) {
+        setLastSync({ open, initialValue })
         if (open) setUrl(initialValue)
-    }, [open, initialValue])
+    }
+
+    // 打开后聚焦 URL 输入框（等价 autoFocus，用 DOM 同步 effect 表达）。
+    useEffect(() => {
+        if (open) urlInputRef.current?.focus()
+    }, [open])
 
     return (
         <Dialog open={open} onClose={onCancel} maxWidth="sm" fullWidth>
@@ -154,7 +163,7 @@ function RemoteFaviconDialog({
                     placeholder="https://example.com/favicon.ico"
                     value={url}
                     onChange={event => setUrl(event.target.value)}
-                    autoFocus
+                    inputRef={urlInputRef}
                     fullWidth
                 />
                 <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
@@ -186,7 +195,8 @@ function BackgroundSettingSection({ value, onPatch }: BackgroundSettingSectionPr
     useEffect(() => {
         let cancelled = false
 
-        getList().then(res => {
+        // getList 走 http 封装不会 reject，then 回调内更新即可。
+        void getList().then(res => {
             if (!cancelled && res.code === 0) {
                 setUploaded(res.data.list.filter(file => isImageUrl(file.src)))
             }
