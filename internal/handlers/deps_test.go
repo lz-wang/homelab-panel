@@ -57,7 +57,7 @@ func TestDepGitHubURL(t *testing.T) {
 		wantURL string
 	}{
 		{"github.com/gin-gonic/gin", true, "https://github.com/gin-gonic/gin"},
-		{"github.com/urfave/cli/v2", true, "https://github.com/urfave/cli"},
+		{"github.com/urfave/cli/v3", true, "https://github.com/urfave/cli"},
 		{"go.uber.org/zap", true, "https://github.com/uber-go/zap"},
 		{"golang.org/x/term", true, "https://github.com/golang/term"},
 		{"gopkg.in/natefinch/lumberjack.v2", true, "https://github.com/natefinch/lumberjack"},

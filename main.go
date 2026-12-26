@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"errors"
 	"fmt"
@@ -13,7 +14,7 @@ import (
 	"homelab-panel/internal/data"
 	"homelab-panel/internal/logging"
 
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 	"golang.org/x/term"
 )
 
@@ -26,7 +27,7 @@ var goModContent string
 var version = "dev"
 
 func main() {
-	cliApp := &cli.App{
+	cliApp := &cli.Command{
 		Name:    "homelab-panel",
 		Usage:   "Homelab panel service",
 		Version: version,
@@ -76,20 +77,20 @@ func main() {
 		},
 	}
 
-	if err := cliApp.Run(os.Args); err != nil {
+	if err := cliApp.Run(context.Background(), os.Args); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func runServe(c *cli.Context) error {
+func runServe(ctx context.Context, cmd *cli.Command) error {
 	staticFS, err := fs.Sub(webFS, "web/dist")
 	if err != nil {
 		return err
 	}
 
 	cfg := app.Config{
-		Port:    c.String("port"),
-		DataDir: c.String("dir"),
+		Port:    cmd.String("port"),
+		DataDir: cmd.String("dir"),
 		Version: version,
 		WebFS:   staticFS,
 		GoMod:   goModContent,
@@ -102,16 +103,16 @@ func runServe(c *cli.Context) error {
 	}
 	logging.Init(dataDir)
 
-	return app.Run(c.Context, cfg)
+	return app.Run(ctx, cfg)
 }
 
-func runVersion(c *cli.Context) error {
-	c.App.Writer.Write([]byte(version + "\n"))
+func runVersion(ctx context.Context, cmd *cli.Command) error {
+	cmd.Root().Writer.Write([]byte(version + "\n"))
 	return nil
 }
 
-func runResetPassword(c *cli.Context) error {
-	dataDir := c.String("dir")
+func runResetPassword(ctx context.Context, cmd *cli.Command) error {
+	dataDir := cmd.String("dir")
 	if dataDir == "" {
 		dataDir = "./data"
 	}
@@ -130,7 +131,7 @@ func runResetPassword(c *cli.Context) error {
 		fmt.Fprintln(os.Stderr, "Note: the data file did not exist or was reset; a new store has been created. Make sure --dir points to the correct data directory.")
 	}
 
-	newPassword, err := readNewPassword(c.String("password"))
+	newPassword, err := readNewPassword(cmd.String("password"))
 	if err != nil {
 		return err
 	}

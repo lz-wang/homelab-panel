@@ -6,7 +6,7 @@
 
 ## 环境要求
 
-- Go 1.26
+- Go 1.27
 - Node.js 26 / pnpm 12.31.0
 - 前端依赖以 `web/pnpm-lock.yaml` 为准
 

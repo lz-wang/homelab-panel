@@ -6,7 +6,7 @@ This document is for building from source, testing, and contributing. For normal
 
 ## Requirements
 
-- Go 1.26
+- Go 1.27
 - Node.js 26 / pnpm 12.31.0
 - Frontend dependencies are locked by `web/pnpm-lock.yaml`
 
