@@ -11,6 +11,7 @@
 - **Simple deployment**: download the binary for your platform, then choose a port and data directory.
 - **Local-first storage**: panel settings, groups, apps, and file metadata live in `homelab-panel.json`.
 - **Customizable dashboard**: groups, app cards, search, clock, background, overlay, radius, title, and favicon.
+- In browse mode, tap a card to open the main link. To open the backup link, press for half a second and release, or right-click the card.
 - **File uploads**: uploaded files are stored under `uploads/` and can be used as icons, backgrounds, or static files.
 - **Single-admin mode**: the first run generates an admin password; forgotten passwords can be reset from the CLI.
 - **Agent management**: the built-in MCP HTTP endpoint lets Codex, Claude Code, and other LLM agents manage the panel with a token.

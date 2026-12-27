@@ -14,6 +14,7 @@ import { useTranslation } from '@/locales'
 import type { ItemInfo, PanelConfig } from '@/types/panel'
 
 import type { ItemGroup } from './types'
+import { useCardTouch } from './useCardTouch'
 
 const groupTitleColor = '#fff'
 
@@ -40,6 +41,7 @@ interface Props {
     onDragStart: (groupIndex: number, itemIndex: number) => void
     onDrop: (groupIndex: number, itemIndex: number) => void
     onItemClick: (groupIndex: number, item: ItemInfo) => void
+    onBackup: (item: ItemInfo) => void
     onItemEdit: (item: ItemInfo) => void
     onContextMenu: (event: React.MouseEvent, item: ItemInfo, sorting?: boolean) => void
 }
@@ -57,10 +59,13 @@ export function HomeGroup({
     onDragStart,
     onDrop,
     onItemClick,
+    onBackup,
     onItemEdit,
     onContextMenu,
 }: Props) {
     const sorting = Boolean(group.sortStatus) && !isSearchActive
+    const browsing = !sorting && !canManage
+    const touch = useCardTouch()
     const { t } = useTranslation()
 
     return (
@@ -121,13 +126,26 @@ export function HomeGroup({
                 {group.items?.map((item, itemIndex) => (
                     <Box
                         key={item.id ?? itemIndex}
-                        sx={{ minWidth: 0 }}
+                        sx={{
+                            minWidth: 0,
+                            ...(browsing && { WebkitTouchCallout: 'none', userSelect: 'none' }),
+                        }}
+                        onPointerDown={event => {
+                            if (event.pointerType !== 'touch') touch.resetMouse()
+                        }}
+                        onTouchStart={browsing ? touch.start : undefined}
+                        onTouchMove={browsing ? touch.move : undefined}
+                        onTouchCancel={touch.cancel}
+                        onTouchEnd={event => {
+                            if (browsing && touch.end(event)) onBackup(item)
+                        }}
                         draggable={sorting}
                         onDragStart={() => onDragStart(sourceGroupIndex, itemIndex)}
                         onDragOver={event => event.preventDefault()}
                         onDrop={() => onDrop(sourceGroupIndex, itemIndex)}
-                        onClick={() => {
-                            if (sorting) return
+                        onClick={event => {
+                            if (sorting || (browsing && event.detail !== 0 && touch.blockClick()))
+                                return
 
                             // 编辑模式：单击直接进入编辑；浏览模式：单击导航。
                             if (canManage) {
@@ -136,9 +154,13 @@ export function HomeGroup({
                                 onItemClick(sourceGroupIndex, item)
                             }
                         }}
-                        onContextMenu={event => onContextMenu(event, item, sorting)}
+                        onContextMenu={event => {
+                            if (browsing && touch.blockMenu()) return event.preventDefault()
+                            onContextMenu(event, item, sorting)
+                        }}
                     >
                         <AppIcon
+                            disableTouchTooltip={browsing}
                             item={item}
                             showDescription={panelConfig.iconTextInfoShowDescription ?? false}
                             borderRadius={panelConfig.appCardRadius ?? 16}
