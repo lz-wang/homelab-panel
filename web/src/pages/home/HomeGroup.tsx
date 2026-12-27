@@ -114,13 +114,14 @@ export function HomeGroup({
             <Box
                 sx={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 200px), 1fr))',
                     gap: 2.25,
                 }}
             >
                 {group.items?.map((item, itemIndex) => (
                     <Box
                         key={item.id ?? itemIndex}
+                        sx={{ minWidth: 0 }}
                         draggable={sorting}
                         onDragStart={() => onDragStart(sourceGroupIndex, itemIndex)}
                         onDragOver={event => event.preventDefault()}

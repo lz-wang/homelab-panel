@@ -24,11 +24,15 @@ export function AppIcon({
     const background = item.icon?.backgroundColor || defaultBackgroundColor
     const itemColor = item.icon?.color || '#FFFFFF'
 
+    const stacked = aspectRatio === '16 / 9'
     const card = (
         <Box
             sx={{
                 width: '100%',
-                minHeight: aspectRatio ? undefined : 70,
+                minHeight: stacked ? 104 : aspectRatio ? 64 : 70,
+                flexDirection: stacked ? 'column' : 'row',
+                alignItems: 'center',
+                justifyContent: stacked ? 'center' : 'flex-start',
                 aspectRatio,
                 display: 'flex',
                 borderRadius: `${borderRadius}px`,
@@ -43,8 +47,8 @@ export function AppIcon({
         >
             <Box
                 sx={{
-                    width: 70,
-                    minHeight: 70,
+                    width: 56,
+                    flexShrink: 0,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -58,19 +62,19 @@ export function AppIcon({
                     display: 'flex',
                     alignItems: 'center',
                     color: itemColor,
-                    pr: 1,
+                    width: stacked ? '100%' : undefined,
+                    flex: stacked ? 'none' : 1,
+                    pl: stacked ? 2 : 0,
+                    pr: stacked ? 2 : 1.5,
+                    textAlign: stacked ? 'center' : 'left',
                 }}
             >
-                <Box sx={{ minWidth: 0 }}>
-                    <Typography
-                        noWrap
-                        variant={!showDescription ? 'subtitle1' : 'body1'}
-                        sx={{ fontWeight: 700 }}
-                    >
+                <Box sx={{ width: '100%', minWidth: 0 }}>
+                    <Typography noWrap variant="body1" sx={{ fontWeight: 700 }}>
                         {item.title}
                     </Typography>
                     {showDescription && item.description && (
-                        <Typography noWrap variant="caption" sx={{ opacity: 0.72 }}>
+                        <Typography noWrap component="div" variant="caption" sx={{ opacity: 0.85 }}>
                             {item.description}
                         </Typography>
                     )}
@@ -80,15 +84,9 @@ export function AppIcon({
     )
 
     // 隐藏描述时，悬浮卡片用 Tooltip 展示描述。
-    // 给 Tooltip 根元素 block + 满宽，避免其默认 inline 包裹破坏卡片撑满父容器的布局。
     if (!showDescription && item.description) {
         return (
-            <Tooltip
-                title={item.description}
-                placement="bottom"
-                arrow
-                sx={{ display: 'block', width: '100%' }}
-            >
+            <Tooltip title={item.description} placement="bottom" arrow>
                 {card}
             </Tooltip>
         )
