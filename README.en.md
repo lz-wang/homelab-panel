@@ -91,7 +91,7 @@ data/
 
 ## Development
 
-For local build, test, cross-compilation, and development commands, see the [Development Guide](docs/agents/development-en.md).
+Run `make ci` to install dependencies, check the source, test both components and build the local binary. For local build, test, cross-compilation, and development commands, see the [Development Guide](docs/agents/development-en.md).
 
 ## Acknowledgements
 

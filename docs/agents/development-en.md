@@ -13,7 +13,7 @@ This document is for building from source, testing, and contributing. For normal
 ## Build From Source
 
 ```bash
-make web-ci-install
+make setup
 make build
 ```
 
@@ -34,6 +34,10 @@ Start a local service:
 | Command | Purpose |
 | --- | --- |
 | `make help` | Show available targets |
+| `make setup` / `make ci-install` | Download Go modules and install locked frontend dependencies |
+| `make ci` | Install dependencies, check, test and build. Compile the frontend once |
+| `make coverage` | Test both components with coverage, as in `make test` |
+| `make go-coverage` / `make web-coverage` | Run coverage tests for one component |
 | `make web-ci-install` | Install locked frontend dependencies |
 | `make web-check` | Run frontend checks |
 | `make web-test` | Run frontend unit tests |
@@ -52,6 +56,14 @@ Start a local service:
 | `make test` | Run frontend and backend tests with coverage |
 | `make clean` | Remove build, runtime, and test outputs |
 | `make serve` | Build and start the local service |
+
+## Build and reports
+
+The [build workflow](../../.github/workflows/build.yml) checks and tests both components in one job. The six platforms reuse the same `web/dist` and call `make dist` separately. Start a manual build version with an ASCII letter or digit. Additional characters can include ASCII letters, digits, periods, plus signs, underscores and hyphens.
+
+- Go writes `coverage/backend.out`. Vitest keeps HTML in `coverage/frontend/`. The frontend upload uses `web/coverage/lcov.info`.
+- Pull requests run tests and package binaries without external credentials. Main pushes and manual builds upload the frontend and backend reports separately to Codecov. Missing reports or failed uploads block these builds.
+- The [notification workflow](../../.github/workflows/notify.yml) reports stage results, start and end times in UTC+8, elapsed time, cumulative job duration and the slowest job. It links to coverage only after both uploads succeed.
 
 ## Frontend Development
 
@@ -198,6 +210,7 @@ Confirm authorization before pushing. A tag push immediately publishes a public 
 
 - [Release automation](../../.github/workflows/release.yml) runs on a tag push. Manual runs require a published `vX.Y.Z` tag in `version`. Branches and local tags are invalid.
 - `prepare` checks the tag, `make version`, nonempty release notes and `HOMEBREW_TAP_TOKEN`. Keep the token out of source files, logs and documentation. It needs read and push access to `lz-wang/homebrew-tap`.
+- Release jobs use the same tagged commit and reuse the verified frontend. Before publication, the workflow checks the tag and all six archive checksums. Older tags with npm lockfiles still use npm.
 - After `verify`, `publish` packages all six targets on one runner. The notes come from CHANGELOG. Release retries replace existing assets with `--clobber`. Do not publish raw binaries.
 - GitHub Release is authoritative. A failed WebDAV mirror does not fail the release. Check the same 13 files at `/Shares/github/<owner>/<repo>/<x.y.z>/`.
 - `homebrew` skips stale releases. It uses four public checksums to generate `Formula/homelab-panel.rb`. It pushes only after `brew audit --strict`, `brew install` and `brew test` succeed. Check the tap commit independently.

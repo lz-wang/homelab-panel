@@ -91,7 +91,7 @@ data/
 
 ## 开发
 
-本地构建、测试、交叉编译和开发命令见 [开发指南](docs/agents/development.md)。
+用 `make ci` 安装依赖、检查源码、测试前后端并构建本机程序。本地构建、测试、交叉编译和开发命令见 [开发指南](docs/agents/development.md)。
 
 ## 致谢
 
