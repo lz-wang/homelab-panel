@@ -254,6 +254,7 @@ export default function Home() {
                                     onDrop={handleDrop}
                                     onItemClick={handleItemClick}
                                     onItemEdit={handleEditItem}
+                                    onBackup={handleOpenBackupUrl}
                                     onContextMenu={handleContextMenu}
                                 />
                             )

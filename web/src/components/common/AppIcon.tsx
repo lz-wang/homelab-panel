@@ -8,6 +8,7 @@ import { ItemIcon } from './ItemIcon'
 
 interface Props {
     item: ItemInfo
+    disableTouchTooltip?: boolean
     showDescription: boolean
     borderRadius?: number
     aspectRatio?: string
@@ -16,6 +17,7 @@ interface Props {
 
 export function AppIcon({
     item,
+    disableTouchTooltip,
     showDescription,
     borderRadius = 16,
     aspectRatio,
@@ -86,7 +88,12 @@ export function AppIcon({
     // 隐藏描述时，悬浮卡片用 Tooltip 展示描述。
     if (!showDescription && item.description) {
         return (
-            <Tooltip title={item.description} placement="bottom" arrow>
+            <Tooltip
+                disableTouchListener={disableTouchTooltip}
+                title={item.description}
+                placement="bottom"
+                arrow
+            >
                 {card}
             </Tooltip>
         )
