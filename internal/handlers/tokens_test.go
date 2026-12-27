@@ -61,14 +61,22 @@ func TestTokenExpiredInvalid(t *testing.T) {
 
 func TestTokenTamperedInvalid(t *testing.T) {
 	m := NewTokenManager(newTokenTestStore(t), time.Hour)
-	token, _, _ := m.Issue()
-	// 篡改末位字符，破坏签名
-	tail := token[len(token)-1:]
-	if tail == "A" {
-		token = token[:len(token)-1] + "B"
-	} else {
-		token = token[:len(token)-1] + "A"
+	token, _, err := m.Issue()
+	if err != nil || !m.Valid(token) {
+		t.Fatalf("expected valid token before tampering, issue error: %v", err)
 	}
+	// 修改签名字节，避免只改变 Base64 编码末尾的填充位。
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		t.Fatal("expected a three-part JWT")
+	}
+	signature, err := base64.RawURLEncoding.DecodeString(parts[2])
+	if err != nil || len(signature) == 0 {
+		t.Fatalf("expected a non-empty signature, decode error: %v", err)
+	}
+	signature[0] ^= 1
+	parts[2] = base64.RawURLEncoding.EncodeToString(signature)
+	token = strings.Join(parts, ".")
 	if m.Valid(token) {
 		t.Fatal("tampered token should be invalid")
 	}
