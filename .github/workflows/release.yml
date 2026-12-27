@@ -16,11 +16,11 @@ on:
         type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref_name }}
+  group: ${{ github.workflow }}-${{ inputs.version || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 # 双保险：与 Makefile GOENV 的全工程约束一致。
 env:
@@ -31,24 +31,22 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      revision: ${{ steps.version.outputs.revision }}
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref }}
+          ref: refs/tags/${{ inputs.version || github.ref_name }}
           # make version 依赖 git describe --exact-match，浅克隆拿不到 tag refs。
           fetch-depth: 0
 
       - name: Validate tag and version
         id: version
+        env:
+          RELEASE_TAG: ${{ inputs.version || github.ref_name }}
         shell: bash
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            tag="${{ inputs.version }}"
-          else
-            tag="${{ github.ref_name }}"
-          fi
-
+          tag="$RELEASE_TAG"
           # 只接受稳定版本 vX.Y.Z；预发布需要时再扩展。
           if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Error: release tag must match vX.Y.Z: ${tag}" >&2
@@ -60,8 +58,16 @@ jobs:
             exit 2
           fi
 
-          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          revision=$(git rev-parse HEAD)
+          test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$revision"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$revision" = "$GITHUB_SHA"
+          fi
+          {
+            echo "tag=$tag"
+            echo "version=${tag#v}"
+            echo "revision=$revision"
+          } >> "$GITHUB_OUTPUT"
 
       # 验证 Makefile 版本推导与 tag 一致，防止 checkout 的并不是
       # tag commit 或版本逻辑出错。
@@ -107,68 +113,100 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.prepare.outputs.tag }}
+          ref: ${{ needs.prepare.outputs.revision }}
 
       - name: Set up pnpm
+        if: hashFiles('web/pnpm-lock.yaml') != ''
         uses: pnpm/action-setup@v6
         with:
           package_json_file: web/package.json
 
       - name: Set up Node.js
+        if: hashFiles('web/pnpm-lock.yaml') != ''
         uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
-      - name: Install frontend dependencies
-        working-directory: web
-        run: pnpm install --frozen-lockfile
+      - name: Set up Node.js for historical npm tags
+        if: hashFiles('web/pnpm-lock.yaml') == ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
-          go-version-file: "go.mod"
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
 
       - name: Run release checks
         run: |
-          make check
-          make test
+          if [[ -f web/pnpm-lock.yaml ]]; then
+            make web-ci-install
+          else
+            npm ci --prefix web
+          fi
+          make check test
+
+      - name: Save the tested Web bundle
+        run: |
+          test -s web/dist/index.html
+          tar -cf web-dist.tar web/dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: web-dist
+          path: web-dist.tar
+          if-no-files-found: error
+          overwrite: true
 
   # 单 runner 一次性 cross-build 六平台并发布：打包唯一入口是 make dist，
   # Release Notes 从 CHANGELOG 提取，GitHub Release 幂等
   # create-or-update（支持 workflow_dispatch 重跑补救失败的发布）。
   publish:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     needs: [prepare, verify]
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.prepare.outputs.tag }}
+          ref: ${{ needs.prepare.outputs.revision }}
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
+      - uses: actions/download-artifact@v6
         with:
-          package_json_file: web/package.json
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-
-      - name: Install frontend dependencies
-        working-directory: web
-        run: pnpm install --frozen-lockfile
+          name: web-dist
+      - name: Restore the tested Web bundle
+        run: |
+          tar -xf web-dist.tar
+          test -s web/dist/index.html
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
-          go-version-file: "go.mod"
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
 
-      - name: Build and package six platforms
-        run: make dist VERSION=${{ needs.prepare.outputs.version }}
+      - name: Build and verify six platforms
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          make --assume-old=web dist VERSION="$VERSION"
+          cd dist
+          test "$(wc -l < checksums.txt)" -eq 6
+          sha256sum -c checksums.txt
+          sha256sum -c ./*.sha256
+
+      - name: Verify that the tag still points to the tested commit
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          REVISION: ${{ needs.prepare.outputs.revision }}
+        run: |
+          git fetch --no-tags origin "refs/tags/$TAG"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$REVISION"
 
       # 已 checkout 当前 tag，直接从 CHANGELOG 提取发布说明。
       - name: Extract release notes
@@ -383,48 +421,19 @@ jobs:
         run: git -C homebrew-tap push origin HEAD:main
 
   notify:
-    runs-on: ubuntu-latest
     needs: [prepare, verify, publish, homebrew]
     if: always()
-    steps:
-      - name: Notify via Pushover
-        env:
-          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
-          PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
-          RELEASE_TAG: ${{ needs.prepare.outputs.tag || github.ref_name }}
-        run: |
-          if [ -z "${PUSHOVER_TOKEN}" ] || [ -z "${PUSHOVER_USER}" ]; then
-            echo "Pushover secrets are not configured; skipping notification."
-            exit 0
-          fi
-
-          VERIFY_RESULT="${{ needs.verify.result }}"
-          PUBLISH_RESULT="${{ needs.publish.result }}"
-          HOMEBREW_RESULT="${{ needs.homebrew.result }}"
-          if [ "${VERIFY_RESULT}" = "success" ] && [ "${PUBLISH_RESULT}" = "success" ] && [ "${HOMEBREW_RESULT}" = "success" ]; then
-            PRIORITY="0"
-            TITLE="Homelab Panel 发布成功"
-          else
-            PRIORITY="1"
-            TITLE="Homelab Panel 发布失败"
-          fi
-
-          MESSAGE=$(cat <<EOF
-          <b>Homelab Panel 发布通知</b>
-          <u>验证结果</u>: ${VERIFY_RESULT}
-          <u>GitHub Release</u>: ${PUBLISH_RESULT}
-          <u>Homebrew</u>: ${HOMEBREW_RESULT}
-          <u>版本</u>: <font color="#0000ff">${RELEASE_TAG}</font>
-          <u>触发人</u>: <i>${{ github.actor }}</i>
-          <a href="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}">查看运行详情</a>
-          <a href="${{ github.server_url }}/${{ github.repository }}/releases/tag/${RELEASE_TAG}">查看 GitHub Release</a>
-          EOF
-          )
-
-          curl -fsS https://api.pushover.net/1/messages.json \
-            --data-urlencode "token=${PUSHOVER_TOKEN}" \
-            --data-urlencode "user=${PUSHOVER_USER}" \
-            --data-urlencode "title=${TITLE}" \
-            --data-urlencode "priority=${PRIORITY}" \
-            --data-urlencode "html=1" \
-            --data-urlencode "message=${MESSAGE}"
+    permissions:
+      actions: read
+    uses: ./.github/workflows/notify.yml
+    with:
+      phase: release
+      version: ${{ needs.prepare.outputs.version }}
+      release_tag: ${{ needs.prepare.outputs.tag || inputs.version || github.ref_name }}
+      revision: ${{ needs.prepare.outputs.revision }}
+      results: >-
+        {"准备":"${{ needs.prepare.result }}","验证":"${{ needs.verify.result }}",
+         "发布":"${{ needs.publish.result }}","Homebrew":"${{ needs.homebrew.result }}"}
+    secrets:
+      PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+      PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}

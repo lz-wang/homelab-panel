@@ -13,7 +13,7 @@
 ## 从源码构建
 
 ```bash
-make web-ci-install
+make setup
 make build
 ```
 
@@ -34,6 +34,10 @@ make build
 | 命令 | 用途 |
 | --- | --- |
 | `make help` | 查看可用目标 |
+| `make setup` / `make ci-install` | 下载 Go 模块，按锁文件安装前端依赖 |
+| `make ci` | 依次安装、检查、测试和构建，前端只构建一次 |
+| `make coverage` | 运行双端测试并生成覆盖率，与 `make test` 相同 |
+| `make go-coverage` / `make web-coverage` | 仅运行一端的覆盖率测试 |
 | `make web-ci-install` | 安装锁定的前端依赖 |
 | `make web-check` | 执行前端静态检查，含类型感知规则 |
 | `make web-test` | 运行前端单元测试 |
@@ -52,6 +56,14 @@ make build
 | `make test` | 运行前后端测试并生成覆盖率 |
 | `make clean` | 清理构建、运行和测试产物 |
 | `make serve` | 本地构建并启动服务 |
+
+## 构建和报告
+
+[构建工作流](../../.github/workflows/build.yml)在一个任务中检查和测试前后端。六个平台复用同一次运行生成的 `web/dist`，分别调用 `make dist`。手动构建的版本以英文字母或数字开头，其余字符可用英文字母、数字和 `. + _ -`。
+
+- 后端报告为 `coverage/backend.out`。前端 HTML 保留在 `coverage/frontend/`，上传文件为 `web/coverage/lcov.info`。
+- PR 运行测试和打包，不使用外部服务凭据。主分支推送及手动构建向 Codecov 分别上传 frontend 和 backend。任一报告缺失或上传失败都会阻断构建。
+- [通知工作流](../../.github/workflows/notify.yml)汇总本轮阶段结果、北京时间起止、耗时、任务累计和最慢任务。两份报告上传成功后才附覆盖率链接。
 
 ## 前端开发
 
@@ -191,6 +203,7 @@ tar -tzf homelab-panel_0.0.0-dev_darwin_arm64.tar.gz   # 检查顶层的 homelab
 
 - [发布工作流](../../.github/workflows/release.yml)由标签推送触发。手动运行时，`version` 必须填已推送的 `vX.Y.Z` 标签。禁止填分支名或本地标签。
 - `prepare` 校验标签、`make version`、非空发布说明和 `HOMEBREW_TAP_TOKEN`。令牌须有 `lz-wang/homebrew-tap` 的读取和推送权限。不要把令牌值写入文件、日志或文档。
+- 发布任务使用标签对应的同一提交。复用通过验证的前端资源，发布前核对标签指向和六份归档校验值。旧版 npm 标签仍按原锁文件安装。
 - `verify` 通过后，`publish` 在单个运行器上构建六个平台。发布说明只取自 CHANGELOG。重跑发布时用 `--clobber` 覆盖已有资产，不单独发布裸二进制。
 - 以 GitHub Release 为准。WebDAV 镜像失败不阻断发布。另查 `/Shares/github/<owner>/<repo>/<x.y.z>/` 下相同的 13 个文件。
 - `homebrew` 跳过非最新版本。它用四份公开校验值生成 `Formula/homelab-panel.rb`。仅当 `brew audit --strict`、`brew install`、`brew test` 全部通过才推送。单独核实 tap 提交。

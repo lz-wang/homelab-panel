@@ -1,3 +1,4 @@
+.DEFAULT_GOAL := help
 APP := homelab-panel
 GO ?= go
 GOENV ?= CGO_ENABLED=0
@@ -50,12 +51,20 @@ endif
 DIST_DIR := dist
 LDFLAGS := -ldflags "-s -w -X main.version=$(PANEL_VERSION)"
 
+.PHONY: setup ci-install ci coverage go-coverage web-coverage
 .PHONY: help web build all fmt check test test-backend test-frontend clean serve version dist go-check go-test go-build
 
 help:
 	@echo "Usage: make <target>"
 	@echo ""
 	@echo "Targets:"
+	@echo "  help           Show available targets"
+	@echo "  setup          Prepare locked Go and frontend dependencies"
+	@echo "  ci-install     Install dependencies for CI"
+	@echo "  ci             Install, check, test with coverage and build"
+	@echo "  coverage       Generate Go and frontend coverage reports"
+	@echo "  go-coverage    Alias of test-backend"
+	@echo "  web-coverage   Alias of test-frontend"
 	@echo "  web-ci-install Install frontend dependencies from the lockfile"
 	@echo "  web-check      Run Oxlint, Oxfmt checks, and TypeScript"
 	@echo "  web-test       Run frontend tests without coverage"
@@ -77,7 +86,19 @@ help:
 	@echo ""
 	@echo "Version: $(PANEL_VERSION)"
 
+setup: ci-install
+
+ci-install: web-ci-install
+	$(GO) mod download
+
+# Only reuse assets after check has built and verified them in this invocation.
+ci: ci-install
+	$(MAKE) check
+	$(MAKE) --assume-old=web test
+	$(MAKE) --assume-old=web build
+
 web: web-build
+	@test -s "$(WEB_DIST)/index.html"
 
 PNPM ?= pnpm
 .PHONY: web-ci-install web-check web-test web-build
@@ -129,7 +150,7 @@ dist: web
 		raw="$(DIST_DIR)/$(APP)_$${os}_$${arch}$$ext"; \
 		echo "[homelab-panel] build $$os/$$arch"; \
 		$(GOENV) GOOS="$$os" GOARCH="$$arch" \
-			go build -trimpath -buildvcs=false $(LDFLAGS) -o "$$raw" $(GO_MAIN); \
+			$(GO) build -trimpath -buildvcs=false $(LDFLAGS) -o "$$raw" $(GO_MAIN); \
 		name="$(APP)_$(PANEL_VERSION)_$${os}_$${arch}"; \
 		stage="$(DIST_DIR)/.stage/$$name"; \
 		mkdir -p "$$stage"; \
@@ -160,12 +181,16 @@ fmt:
 
 check: web web-check go-check
 
-test: test-backend test-frontend
+test: coverage
+coverage: go-coverage web-coverage
+go-coverage: test-backend
+web-coverage: test-frontend
 
 test-backend: web
 	@mkdir -p $(COVERAGE_DIR)
 	@echo "========== Backend tests (Go) =========="
-	go test -coverprofile=$(BACKEND_COVER) $(GO_TEST_PACKAGES)
+	$(GO) test -covermode=atomic -coverprofile=$(BACKEND_COVER) $(GO_TEST_PACKAGES)
+	@test -s "$(BACKEND_COVER)"
 	@echo ""
 	@echo "========== Backend coverage (per function) =========="
 	@go tool cover -func=$(BACKEND_COVER)
@@ -177,11 +202,15 @@ test-backend: web
 test-frontend:
 	@echo "========== Frontend tests (Vitest) =========="
 	$(PNPM) -C $(WEB_DIR) test:coverage
+	@test -s "$(COVERAGE_DIR)/frontend/lcov.info"
+	@mkdir -p "$(WEB_DIR)/coverage"
+	@sed 's|^SF:src/|SF:web/src/|' "$(COVERAGE_DIR)/frontend/lcov.info" > "$(WEB_DIR)/coverage/lcov.info"
+	@test -s "$(WEB_DIR)/coverage/lcov.info"
 	@echo ""
 	@echo "Frontend coverage report: $(COVERAGE_DIR)/frontend/index.html"
 
 clean:
-	rm -rf $(BIN) $(WEB_DIST) release dist logs coverage data/logs
+	rm -rf $(BIN) $(WEB_DIST) $(WEB_DIR)/coverage release dist logs coverage data/logs
 
 serve: build
 	./$(BIN) serve

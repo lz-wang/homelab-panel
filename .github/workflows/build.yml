@@ -30,39 +30,26 @@ jobs:
 
       - name: Get version
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        shell: bash
         run: |
-          if [ -n "${{ inputs.version }}" ]; then
-            VERSION="${{ inputs.version }}"
-          else
-            COMMIT=$(git rev-parse --short HEAD)
-            DATE=$(TZ=Asia/Shanghai date +%Y%m%d)
-            VERSION="v${DATE}-${COMMIT}"
+          version="$INPUT_VERSION"
+          if [[ -z "$version" ]]; then
+            version="v$(TZ=Asia/Shanghai date +%Y%m%d)-$(git rev-parse --short HEAD)"
           fi
-          echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          package_json_file: web/package.json
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-
-      - name: Build frontend
-        working-directory: web
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm check
-          pnpm build
+          if [[ ! "$version" =~ ^[A-Za-z0-9][A-Za-z0-9.+_-]*$ ]]; then
+            echo "Invalid version for the archive filename" >&2
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_OUTPUT"
 
   test:
     # Node 24 based official actions require runner v2.327.1 or later.
     runs-on: ubuntu-latest
     needs: prepare
+    outputs:
+      coverage: ${{ steps.report.outputs.accepted }}
     steps:
       - uses: actions/checkout@v6
 
@@ -78,45 +65,55 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
-      - name: Install frontend dependencies
-        working-directory: web
-        run: pnpm install --frozen-lockfile
-
-      - name: Run frontend tests
-        working-directory: web
-        run: |
-          pnpm check
-          pnpm build
-          pnpm test:coverage
-
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
-          go-version-file: "go.mod"
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
 
-      - name: Run Go checks
+      - name: Check, test with coverage and build
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          mkdir -p coverage
-          go vet . ./internal/...
-          go test -v -covermode=atomic -coverprofile=coverage/backend.out . ./internal/...
+          make ci
+          ./homelab-panel version | grep -F -- "$VERSION"
 
       - name: Upload frontend coverage to Codecov
+        if: github.event_name != 'pull_request'
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: web/coverage/lcov.info
           flags: frontend
           name: frontend
+          disable_search: true
           fail_ci_if_error: true
 
       - name: Upload backend coverage to Codecov
+        if: github.event_name != 'pull_request'
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: coverage/backend.out
           flags: backend
           name: backend
+          disable_search: true
           fail_ci_if_error: true
+
+      - id: report
+        if: success() && github.event_name != 'pull_request'
+        run: echo "accepted=true" >> "$GITHUB_OUTPUT"
+
+      - name: Save the tested Web bundle
+        run: |
+          test -s web/dist/index.html
+          tar -cf web-dist.tar web/dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: web-dist
+          path: web-dist.tar
+          if-no-files-found: error
+          overwrite: true
 
   build:
     # Node 24 based official actions require runner v2.327.1 or later.
@@ -154,58 +151,32 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
+      - uses: actions/download-artifact@v6
         with:
-          package_json_file: web/package.json
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-
-      - name: Build frontend
-        working-directory: web
+          name: web-dist
+      - name: Restore the tested Web bundle
         run: |
-          pnpm install --frozen-lockfile
-          pnpm build
+          tar -xf web-dist.tar
+          test -s web/dist/index.html
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
-          go-version-file: "go.mod"
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
 
-      - name: Build binary
+      - name: Package one platform with the release recipe
         env:
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PLATFORM: ${{ matrix.goos }}/${{ matrix.goarch }}
         run: |
-          VERSION="${{ needs.prepare.outputs.version }}"
-          output="homelab-panel-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.suffix }}"
-          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o "${output}" .
-
-      - name: Package WebDAV archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          version="${{ needs.prepare.outputs.version }}"
-          name="homelab-panel_${version}_${{ matrix.goos }}_${{ matrix.goarch }}"
-          package_dir="release/${name}"
-          mkdir -p "${package_dir}"
-          cp "homelab-panel-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.suffix }}" "${package_dir}/homelab-panel${{ matrix.suffix }}"
-          cp LICENSE "${package_dir}/"
-          if [[ "${{ matrix.archive }}" == 'zip' ]]; then
-            archive="release/${name}.zip"
-            (cd "${package_dir}" && zip -qr "${GITHUB_WORKSPACE}/${archive}" .)
-          else
-            archive="release/${name}.tar.gz"
-            tar -C "${package_dir}" -czf "${archive}" .
-          fi
-          sha256sum "${archive}" > "${archive}.sha256"
+          make --assume-old=web dist PLATFORMS="$PLATFORM"
+          cd dist
+          sha256sum -c checksums.txt
+          sha256sum -c ./*.sha256
 
       - name: Upload archive and checksum to WebDAV
+        if: github.event_name != 'pull_request'
         uses: bxb100/action-upload-webdav@v1
         with:
           webdav_address: ${{ secrets.WEBDAV_SERVER }}
@@ -213,54 +184,20 @@ jobs:
           webdav_password: ${{ secrets.WEBDAV_PASSWORD }}
           webdav_upload_path: "/Shares/github/${{ github.repository }}/${{ needs.prepare.outputs.version }}"
           files: |
-            release/homelab-panel_${{ needs.prepare.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}
-            release/homelab-panel_${{ needs.prepare.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}.sha256
+            dist/homelab-panel_${{ needs.prepare.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}
+            dist/homelab-panel_${{ needs.prepare.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}.sha256
 
   notify:
-    runs-on: ubuntu-latest
     needs: [prepare, test, build]
-    if: always()
-    steps:
-      - name: Notify via Pushover
-        env:
-          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
-          PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
-          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
-          CODECOV_REPORT_URL: ${{ github.server_url == 'https://github.com' && format('https://app.codecov.io/gh/{0}/commit/{1}', github.repository, github.sha) || '' }}
-        run: |
-          if [ -z "${PUSHOVER_TOKEN}" ] || [ -z "${PUSHOVER_USER}" ]; then
-            echo "Pushover secrets are not configured; skipping notification."
-            exit 0
-          fi
-
-          TEST_RESULT="${{ needs.test.result }}"
-          BUILD_RESULT="${{ needs.build.result }}"
-          if [ "${TEST_RESULT}" = "success" ] && [ "${BUILD_RESULT}" = "success" ]; then
-            PRIORITY="0"
-            TITLE="Homelab Panel 构建成功"
-          else
-            PRIORITY="1"
-            TITLE="Homelab Panel 构建失败"
-          fi
-
-          MESSAGE=$(cat <<EOF
-          <b>Homelab Panel 构建通知</b>
-          <u>测试结果</u>: ${TEST_RESULT}
-          <u>构建结果</u>: ${BUILD_RESULT}
-          <u>版本</u>: <font color="#0000ff">${{ needs.prepare.outputs.version }}</font>
-          <u>分支</u>: <i>${{ github.ref_name }}</i>
-          <u>触发人</u>: <i>${{ github.actor }}</i>
-          <a href="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}">查看运行详情</a>
-          <a href="${CODECOV_REPORT_URL}">查看 Codecov 测试覆盖率报告</a>
-          <u>提交内容</u>:
-          ${HEAD_COMMIT_MESSAGE:-workflow_dispatch}
-          EOF
-          )
-
-          curl -fsS https://api.pushover.net/1/messages.json \
-            --data-urlencode "token=${PUSHOVER_TOKEN}" \
-            --data-urlencode "user=${PUSHOVER_USER}" \
-            --data-urlencode "title=${TITLE}" \
-            --data-urlencode "priority=${PRIORITY}" \
-            --data-urlencode "html=1" \
-            --data-urlencode "message=${MESSAGE}"
+    if: always() && github.event_name != 'pull_request'
+    permissions:
+      actions: read
+    uses: ./.github/workflows/notify.yml
+    with:
+      phase: build
+      version: ${{ needs.prepare.outputs.version }}
+      coverage: ${{ needs.test.outputs.coverage == 'true' }}
+      results: '{"准备":"${{ needs.prepare.result }}","验证":"${{ needs.test.result }}","构建":"${{ needs.build.result }}"}'
+    secrets:
+      PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+      PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
