@@ -210,8 +210,8 @@ tar -tzf homelab-panel_0.0.0-dev_darwin_arm64.tar.gz   # 检查顶层的 homelab
 - `publish` 复查标签指向和制品摘要，再发布已验证的文件。重跑时先下载已有附件，摘要一致才补传缺失文件。发现冲突立即停止。所有附件回读一致后才同步标题和说明。
 - 上传中断时优先在原运行中重试失败任务，以复用同一批制品。重新打包的时间戳可能改变摘要。不要覆盖已有附件或单独发布裸二进制。
 - 以 GitHub Release 为准。WebDAV 镜像失败不阻断发布。另查 `/Shares/github/<owner>/<repo>/<x.y.z>/` 下相同的 13 个文件。
-- `homebrew` 在 Ubuntu 上运行，跳过非最新版本。它读取 macOS 和 Linux 的 amd64、arm64 归档对应的四份公开 SHA-256 校验值，生成 `Formula/homelab-panel.rb`。仅当配方有变化时，任务才提交并推送。发布任务不执行 `brew` 命令。请单独核实 tap 提交。
-- 配置凭据后，`notify` 通过 Pushover 发送结果。缺少凭据时跳过。
+- `homebrew` 在 Ubuntu 下载 macOS 和 Linux 的 amd64、arm64 归档，用已验证的清单核对实际内容。它在生成和推送 `Formula/homelab-panel.rb` 前检查最新正式版，跳过旧版和会导致配方降级的更新。仅当配方有变化时，任务才提交并推送。发布任务不运行 `brew`。请单独核实 tap 提交。
+- 配置凭据后，`notify` 通过 Pushover 发送结果。旧版跳过 Homebrew 时显示 `SKIPPED`。GitHub Release 成功后，如果 WebDAV 或 Homebrew 失败，通知显示部分失败并保留 Release 链接。只修复失败的渠道。
 
 ## 提交前检查
 

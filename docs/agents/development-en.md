@@ -217,8 +217,8 @@ Confirm authorization before pushing. A tag push immediately publishes a public 
 - `publish` checks the tag and digests again before publication. On retry, it downloads existing assets and uploads missing files only if all digests match. A conflict stops publication. Only after all downloads match does it synchronize the title and notes.
 - After an interrupted upload, retry failed jobs in the original run to reuse the same files. New archive timestamps can change the digests. Do not replace existing assets or publish raw binaries.
 - GitHub Release is authoritative. A failed WebDAV mirror does not fail the release. Check the same 13 files at `/Shares/github/<owner>/<repo>/<x.y.z>/`.
-- The `homebrew` job runs on Ubuntu and skips stale releases. It reads four public SHA-256 checksums for the macOS and Linux archives (amd64 and arm64). It generates `Formula/homelab-panel.rb`. It commits and pushes the formula only if the file changes. The job does not run `brew` commands. Check the tap commit independently.
-- `notify` sends the result through Pushover when credentials are present.
+- On Ubuntu, `homebrew` downloads the macOS and Linux archives for amd64 and arm64. It checks the files against the verified manifest. It checks the latest release before it generates and pushes `Formula/homelab-panel.rb`. It skips older releases and downgrades. It pushes only changed formulas and does not run `brew`. Check the tap commit separately.
+- `notify` sends results through Pushover when credentials are present. It shows `SKIPPED` for stale Homebrew releases. If WebDAV or Homebrew fails after GitHub publication, the message reports partial failure and retains the Release link. Repair only the failed channel.
 
 ## Pre-Commit Checks
 
