@@ -176,7 +176,15 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.revision }}
 
-      - uses: actions/download-artifact@v6
+      - name: Checkout workflow tools for historical tags
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+          path: workflow-tools
+
+      - uses: actions/download-artifact@v7
         with:
           name: web-dist
       - name: Restore the tested Web bundle
@@ -241,26 +249,17 @@ jobs:
       # （GitHub Release 始终是权威分发渠道）。
       - name: Mirror release to WebDAV
         continue-on-error: true
-        uses: bxb100/action-upload-webdav@v1
-        with:
-          webdav_address: ${{ secrets.WEBDAV_SERVER }}
-          webdav_username: ${{ secrets.WEBDAV_USERNAME }}
-          webdav_password: ${{ secrets.WEBDAV_PASSWORD }}
-          webdav_upload_path: "/Shares/github/${{ github.repository }}/${{ needs.prepare.outputs.version }}"
-          files: |
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_linux_amd64.tar.gz
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_linux_amd64.tar.gz.sha256
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_linux_arm64.tar.gz
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_linux_arm64.tar.gz.sha256
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_darwin_amd64.tar.gz
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_darwin_amd64.tar.gz.sha256
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_darwin_arm64.tar.gz
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_darwin_arm64.tar.gz.sha256
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_windows_amd64.zip
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_windows_amd64.zip.sha256
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_windows_arm64.zip
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_windows_arm64.zip.sha256
-            dist/checksums.txt
+        env:
+          WEBDAV_SERVER: ${{ secrets.WEBDAV_SERVER }}
+          WEBDAV_USERNAME: ${{ secrets.WEBDAV_USERNAME }}
+          WEBDAV_PASSWORD: ${{ secrets.WEBDAV_PASSWORD }}
+          REMOTE_DIR: Shares/github/${{ github.repository }}/${{ needs.prepare.outputs.version }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          archives=(dist/homelab-panel_"${VERSION}"_{linux,darwin}_{amd64,arm64}.tar.gz
+                    dist/homelab-panel_"${VERSION}"_windows_{amd64,arm64}.zip)
+          python3 workflow-tools/.github/scripts/webdav.py "$REMOTE_DIR" \
+            "${archives[@]}" "${archives[@]/%/.sha256}" dist/checksums.txt
 
   # 从 GitHub Release 读取归档的 .sha256 文件。跳过旧标签，避免回退 tap 中的版本。
   homebrew:
