@@ -28,6 +28,7 @@ env:
 
 jobs:
   prepare:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
@@ -48,7 +49,7 @@ jobs:
         run: |
           tag="$RELEASE_TAG"
           # 只接受稳定版本 vX.Y.Z；预发布需要时再扩展。
-          if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "${tag}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo "Error: release tag must match vX.Y.Z: ${tag}" >&2
             exit 2
           fi
@@ -110,10 +111,20 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     needs: prepare
+    outputs:
+      artifact: ${{ steps.package.outputs.artifact }}
+      manifest: ${{ steps.package.outputs.manifest }}
+      notes: ${{ steps.package.outputs.notes }}
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+
+      - name: Verify source revision
+        env:
+          REVISION: ${{ needs.prepare.outputs.revision }}
+        run: test "$(git rev-parse HEAD)" = "$REVISION"
 
       - name: Set up pnpm
         if: hashFiles('web/pnpm-lock.yaml') != ''
@@ -152,29 +163,13 @@ jobs:
           fi
           make check test
 
-      - name: Save the tested Web bundle
+      - name: Package the tested frontend for six platforms
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           test -s web/dist/index.html
-          tar -cf web-dist.tar web/dist
-      - uses: actions/upload-artifact@v6
-        with:
-          name: web-dist
-          path: web-dist.tar
-          if-no-files-found: error
-          overwrite: true
-
-  # 单 runner 一次性 cross-build 六平台并发布：打包唯一入口是 make dist，
-  # Release Notes 从 CHANGELOG 提取，GitHub Release 幂等
-  # create-or-update（支持 workflow_dispatch 重跑补救失败的发布）。
-  publish:
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    needs: [prepare, verify]
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ needs.prepare.outputs.revision }}
+          make --assume-old=web dist VERSION="$VERSION"
+          bash scripts/release-notes.sh "$VERSION" > release-notes.md
 
       - name: Checkout workflow tools for historical tags
         uses: actions/checkout@v6
@@ -184,65 +179,65 @@ jobs:
           persist-credentials: false
           path: workflow-tools
 
-      - uses: actions/download-artifact@v7
-        with:
-          name: web-dist
-      - name: Restore the tested Web bundle
-        run: |
-          tar -xf web-dist.tar
-          test -s web/dist/index.html
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.sum
-
-      - name: Build and verify six platforms
+      - name: Verify release files and smoke test the native package
+        id: package
+        timeout-minutes: 3
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
-        run: |
-          make --assume-old=web dist VERSION="$VERSION"
-          cd dist
-          test "$(wc -l < checksums.txt)" -eq 6
-          sha256sum -c checksums.txt
-          sha256sum -c ./*.sha256
-
-      - name: Verify that the tag still points to the tested commit
-        env:
-          TAG: ${{ needs.prepare.outputs.tag }}
           REVISION: ${{ needs.prepare.outputs.revision }}
         run: |
-          git fetch --no-tags origin "refs/tags/$TAG"
-          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$REVISION"
+          python3 workflow-tools/.github/scripts/release_assets.py dist "$VERSION"
+          for os in linux darwin windows; do
+            for arch in amd64 arm64; do
+              bash workflow-tools/.github/scripts/smoke.sh "$VERSION" "$os" "$arch"
+            done
+          done
+          {
+            echo "artifact=release-$REVISION-$GITHUB_RUN_ATTEMPT"
+            echo "manifest=$(sha256sum dist/checksums.txt | cut -d ' ' -f1)"
+            echo "notes=$(sha256sum release-notes.md | cut -d ' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
 
-      # 已 checkout 当前 tag，直接从 CHANGELOG 提取发布说明。
-      - name: Extract release notes
-        shell: bash
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
-        run: bash scripts/release-notes.sh "${VERSION}" > release-notes.md
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ steps.package.outputs.artifact }}
+          path: |
+            dist/
+            release-notes.md
+          if-no-files-found: error
+          compression-level: 0
 
-      # 幂等发布：Release 已存在时 upload --clobber + 覆盖 notes，
-      # 否则创建；支持 workflow_dispatch 重跑补救失败的发布。
-      # GitHub Release 含 6 archives + 逐文件 .sha256（Homebrew tap
-      # 与下游校验直接引用）+ checksums.txt（整目录一次性校验）。
-      - name: Create or update GitHub Release
+  publish:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    needs: [prepare, verify]
+    steps:
+      - name: Checkout workflow tools
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: .github/scripts
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.verify.outputs.artifact }}
+
+      - name: Recheck tag and publish only verified assets
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
-        shell: bash
+          VERSION: ${{ needs.prepare.outputs.version }}
+          REVISION: ${{ needs.prepare.outputs.revision }}
+          MANIFEST: ${{ needs.verify.outputs.manifest }}
+          NOTES: ${{ needs.verify.outputs.notes }}
         run: |
-          assets=(dist/*.tar.gz dist/*.zip dist/*.sha256 dist/checksums.txt)
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" "${assets[@]}" --clobber
-            gh release edit "${TAG}" --title "${TAG}" --notes-file release-notes.md
-          else
-            gh release create "${TAG}" "${assets[@]}" \
-              --verify-tag \
-              --title "${TAG}" \
-              --notes-file release-notes.md
-          fi
+          git fetch --no-tags --depth=1 origin "refs/tags/$TAG"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$REVISION"
+          echo "$MANIFEST  dist/checksums.txt" | sha256sum -c -
+          echo "$NOTES  release-notes.md" | sha256sum -c -
+          python3 .github/scripts/release_assets.py dist "$VERSION" \
+            --tag "$TAG" --notes-file release-notes.md
 
       # WebDAV 只在 GitHub Release 成功后镜像完整正式版本，避免
       # build 中途失败留下"半发行版本"目录；镜像失败不阻断发布
@@ -258,7 +253,7 @@ jobs:
         run: |
           archives=(dist/homelab-panel_"${VERSION}"_{linux,darwin}_{amd64,arm64}.tar.gz
                     dist/homelab-panel_"${VERSION}"_windows_{amd64,arm64}.zip)
-          python3 workflow-tools/.github/scripts/webdav.py "$REMOTE_DIR" \
+          python3 .github/scripts/webdav.py "$REMOTE_DIR" \
             "${archives[@]}" "${archives[@]/%/.sha256}" dist/checksums.txt
 
   # 从 GitHub Release 读取归档的 .sha256 文件。跳过旧标签，避免回退 tap 中的版本。
@@ -398,7 +393,7 @@ jobs:
 
   notify:
     needs: [prepare, verify, publish, homebrew]
-    if: always()
+    if: always() && (github.event_name == 'push' || github.ref == 'refs/heads/main')
     permissions:
       actions: read
       contents: read

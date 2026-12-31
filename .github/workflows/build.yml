@@ -255,6 +255,7 @@ jobs:
           PLATFORM: ${{ matrix.goos }}/${{ matrix.goarch }}
         run: |
           make --assume-old=web dist PLATFORMS="$PLATFORM"
+          bash .github/scripts/smoke.sh "$VERSION" "${PLATFORM%/*}" "${PLATFORM#*/}"
           cd dist
           sha256sum -c checksums.txt
           sha256sum -c ./*.sha256
@@ -265,7 +266,7 @@ jobs:
           WEBDAV_SERVER: ${{ secrets.WEBDAV_SERVER }}
           WEBDAV_USERNAME: ${{ secrets.WEBDAV_USERNAME }}
           WEBDAV_PASSWORD: ${{ secrets.WEBDAV_PASSWORD }}
-          REMOTE_DIR: Shares/github/${{ github.repository }}/${{ needs.prepare.outputs.version }}
+          REMOTE_DIR: Shares/github/${{ github.repository }}/snapshots/${{ needs.prepare.outputs.version }}
           ARCHIVE: dist/homelab-panel_${{ needs.prepare.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}
         run: python3 .github/scripts/webdav.py "$REMOTE_DIR" "$ARCHIVE" "$ARCHIVE.sha256"
 
