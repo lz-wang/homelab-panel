@@ -15,7 +15,7 @@ POST /api/v1/mcp
 1. 登录管理员账号。
 2. 打开设置页中的 MCP 设置。
 3. 启用 MCP，选择权限后生成 token（UI 默认只读）。
-4. 立即复制明文 token。它只展示一次。
+4. 立即复制明文 token。它只展示一次。如果自动复制失败，请在关闭弹窗前选中只读框中的完整 token 并手动复制。
 5. 在 Agent 客户端中配置 URL 和 `Authorization` header。
 
 ### Claude Code

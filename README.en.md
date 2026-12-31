@@ -60,6 +60,8 @@ http://<server IP>:9090
 
 After logging in, you can customize the panel, change the password, manage files, and manage MCP tokens.
 
+The copy buttons on the Files and MCP tabs support HTTP and HTTPS. If the browser blocks copying, select the full text in the read-only field and copy it manually. For a file URL, the card shows this field after the copy attempt fails.
+
 ### Startup Options
 
 | Option | Default | Description |

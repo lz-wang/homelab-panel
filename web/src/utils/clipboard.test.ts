@@ -58,6 +58,82 @@ describe('copyToClipboard', () => {
         expect(ok).toBe(true)
     })
 
+    it('falls back when writeText throws synchronously', async () => {
+        setClipboard({
+            writeText: () => {
+                throw new Error('denied')
+            },
+        })
+        const execCommand = vi.fn<() => boolean>().mockReturnValue(true)
+        setExecCommand(execCommand)
+
+        expect(await copyToClipboard('hello')).toBe(true)
+        expect(execCommand).toHaveBeenCalledWith('copy')
+    })
+
+    it('falls back when the browser denies access to the clipboard object', async () => {
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            get() {
+                throw new Error('denied')
+            },
+        })
+        setExecCommand(() => true)
+        expect(await copyToClipboard('hello')).toBe(true)
+    })
+
+    it.each(['input', 'textarea'] as const)(
+        'restores the %s selection after a command error',
+        async tag => {
+            const field = document.createElement(tag)
+            field.value = 'original'
+            document.body.append(field)
+            field.focus()
+            field.setSelectionRange(1, 5, 'backward')
+            setClipboard(undefined)
+            setExecCommand(() => {
+                field.setSelectionRange(0, 0)
+                throw new Error('blocked')
+            })
+
+            expect(await copyToClipboard('hello')).toBe(false)
+            expect(document.body.children).toHaveLength(1)
+            expect(document.activeElement).toBe(field)
+            expect([field.selectionStart, field.selectionEnd, field.selectionDirection]).toEqual([
+                1,
+                5,
+                'backward',
+            ])
+        },
+    )
+
+    it.each([true, false])('restores a backward page selection when copy returns %s', async ok => {
+        const start = document.createTextNode('first')
+        const end = document.createTextNode('second')
+        document.body.append(start, end)
+        const selection = window.getSelection()!
+        selection.setBaseAndExtent(end, 3, start, 1)
+        setClipboard(undefined)
+        setExecCommand(() => {
+            selection.removeAllRanges()
+            return ok
+        })
+
+        expect(await copyToClipboard('hello')).toBe(ok)
+        expect(document.querySelector('textarea')).toBeNull()
+        expect(selection.anchorNode).toBe(end)
+        expect(selection.anchorOffset).toBe(3)
+        expect(selection.focusNode).toBe(start)
+        expect(selection.focusOffset).toBe(1)
+    })
+
+    it('returns false when neither API is available', async () => {
+        setClipboard(undefined)
+        setExecCommand(undefined)
+        expect(await copyToClipboard('hello')).toBe(false)
+        expect(document.querySelector('textarea')).toBeNull()
+    })
+
     it('copies the complete text inside the source dialog and restores focus', async () => {
         const dialog = document.createElement('div')
         dialog.setAttribute('role', 'dialog')
