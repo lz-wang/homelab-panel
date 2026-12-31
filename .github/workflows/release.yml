@@ -212,6 +212,8 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     needs: [prepare, verify]
+    outputs:
+      webdav_outcome: ${{ steps.webdav.outcome }}
     steps:
       - name: Checkout workflow tools
         uses: actions/checkout@v6
@@ -243,6 +245,7 @@ jobs:
       # build 中途失败留下"半发行版本"目录；镜像失败不阻断发布
       # （GitHub Release 始终是权威分发渠道）。
       - name: Mirror release to WebDAV
+        id: webdav
         continue-on-error: true
         env:
           WEBDAV_SERVER: ${{ secrets.WEBDAV_SERVER }}
@@ -256,11 +259,13 @@ jobs:
           python3 .github/scripts/webdav.py "$REMOTE_DIR" \
             "${archives[@]}" "${archives[@]/%/.sha256}" dist/checksums.txt
 
-  # 从 GitHub Release 读取归档的 .sha256 文件。跳过旧标签，避免回退 tap 中的版本。
+  # 用已验证的发布清单核对公开归档。生成和推送配方前分别检查最新版本。
   homebrew:
     name: Publish Homebrew Formula
     runs-on: ubuntu-latest
-    needs: [prepare, publish]
+    needs: [prepare, verify, publish]
+    outputs:
+      stale: ${{ steps.release.outputs.publish == 'false' || steps.formula.outputs.stale == 'true' }}
     concurrency:
       group: homebrew-tap
       cancel-in-progress: false
@@ -275,6 +280,10 @@ jobs:
           set -euo pipefail
 
           latest="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name')"
+          if [[ ! "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Cannot determine the latest stable release." >&2
+            exit 1
+          fi
           if [[ "${latest}" != "${TAG}" ]]; then
             echo "Skip stale release: ${TAG}; latest is ${latest}."
             echo "publish=false" >> "${GITHUB_OUTPUT}"
@@ -295,27 +304,25 @@ jobs:
       # darwin / linux 四个安装目标进 Formula；windows 发行档不进
       # Homebrew（brew 不分发 Windows 包）。文件名用不带 v 的 version，
       # 下载 URL 用 tag。
-      - name: Read release archive checksums
+      - name: Verify public Homebrew archives against the tested manifest
         if: steps.release.outputs.publish == 'true'
         id: sha
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
           VERSION: ${{ needs.prepare.outputs.version }}
+          MANIFEST: ${{ needs.verify.outputs.manifest }}
         shell: bash
         run: |
           set -euo pipefail
-
           base="https://github.com/lz-wang/homelab-panel/releases/download/${TAG}"
+          curl -fsSL "$base/checksums.txt" -o checksums.txt
+          echo "$MANIFEST  checksums.txt" | sha256sum -c -
           for target in darwin_amd64 darwin_arm64 linux_amd64 linux_arm64; do
-            file="homelab-panel_${VERSION}_${target}.tar.gz.sha256"
-            sha="$(curl -fsSL "${base}/${file}" | awk 'NR == 1 { print $1 }')"
-
-            if [[ ! "${sha}" =~ ^[0-9a-f]{64}$ ]]; then
-              echo "Invalid SHA-256 for ${file}." >&2
-              exit 1
-            fi
-
-            echo "${target}=${sha}" >> "${GITHUB_OUTPUT}"
+            file="homelab-panel_${VERSION}_${target}.tar.gz"
+            curl -fsSL "$base/$file" -o "$file"
+            checksum="$(sha256sum "$file")"
+            grep -Fxq "$checksum" checksums.txt
+            echo "${target}=${checksum%% *}" >> "$GITHUB_OUTPUT"
           done
 
       - name: Generate Formula
@@ -372,14 +379,31 @@ jobs:
           RUBY
 
       - name: Commit and push Formula
+        id: formula
         if: steps.release.outputs.publish == 'true'
         working-directory: homebrew-tap
         env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
           VERSION: ${{ needs.prepare.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
 
+          # An older release can be marked latest. Check the tap itself as well.
+          if git ls-files --error-unmatch Formula/homelab-panel.rb >/dev/null 2>&1; then
+            current="$(git show HEAD:Formula/homelab-panel.rb |
+              sed -nE 's@.*/releases/download/v([0-9]+\.[0-9]+\.[0-9]+)/.*@\1@p' | sort -u)"
+            if [[ ! "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Cannot determine the current Formula version." >&2
+              exit 1
+            fi
+            if [[ "$(printf '%s\n' "$current" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]]; then
+              echo "Skip downgrade from $current to $VERSION."
+              echo "stale=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Formula/homelab-panel.rb
@@ -388,7 +412,17 @@ jobs:
             exit 0
           fi
 
-          git commit -m "homelab-panel ${VERSION}"
+          latest="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name')"
+          if [[ ! "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Cannot determine the latest stable release." >&2
+            exit 1
+          fi
+          if [[ "$latest" != "$TAG" ]]; then
+            echo "Skip stale release: $TAG. Latest is $latest."
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "chore(homelab-panel): 发布 ${VERSION}"
           git push origin HEAD:main
 
   notify:
@@ -403,9 +437,11 @@ jobs:
       version: ${{ needs.prepare.outputs.version }}
       release_tag: ${{ needs.prepare.outputs.tag || inputs.version || github.ref_name }}
       revision: ${{ needs.prepare.outputs.revision }}
+      optional_skips: ${{ needs.homebrew.outputs.stale == 'true' && 'Homebrew' || '' }}
       results: >-
         {"准备":"${{ needs.prepare.result }}","验证":"${{ needs.verify.result }}",
-         "发布":"${{ needs.publish.result }}","Homebrew":"${{ needs.homebrew.result }}"}
+         "发布":"${{ needs.publish.result }}","WebDAV":"${{ needs.publish.outputs.webdav_outcome || 'skipped' }}",
+         "Homebrew":"${{ needs.homebrew.result == 'success' && needs.homebrew.outputs.stale == 'true' && 'skipped' || needs.homebrew.result }}"}
     secrets:
       PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
       PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
