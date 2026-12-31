@@ -213,7 +213,7 @@ Confirm authorization before pushing. A tag push immediately publishes a public 
 - Release jobs use the same tagged commit and reuse the verified frontend. Before publication, the workflow checks the tag and all six archive checksums. Older tags with npm lockfiles still use npm.
 - After `verify`, `publish` packages all six targets on one runner. The notes come from CHANGELOG. Release retries replace existing assets with `--clobber`. Do not publish raw binaries.
 - GitHub Release is authoritative. A failed WebDAV mirror does not fail the release. Check the same 13 files at `/Shares/github/<owner>/<repo>/<x.y.z>/`.
-- `homebrew` skips stale releases. It uses four public checksums to generate `Formula/homelab-panel.rb`. It pushes only after `brew audit --strict`, `brew install` and `brew test` succeed. Check the tap commit independently.
+- The `homebrew` job runs on Ubuntu and skips stale releases. It reads four public SHA-256 checksums for the macOS and Linux archives (amd64 and arm64). It generates `Formula/homelab-panel.rb`. It commits and pushes the formula only if the file changes. The job does not run `brew` commands. Check the tap commit independently.
 - `notify` sends the result through Pushover when credentials are present.
 
 ## Pre-Commit Checks

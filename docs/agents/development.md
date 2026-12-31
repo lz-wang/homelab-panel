@@ -206,7 +206,7 @@ tar -tzf homelab-panel_0.0.0-dev_darwin_arm64.tar.gz   # 检查顶层的 homelab
 - 发布任务使用标签对应的同一提交。复用通过验证的前端资源，发布前核对标签指向和六份归档校验值。旧版 npm 标签仍按原锁文件安装。
 - `verify` 通过后，`publish` 在单个运行器上构建六个平台。发布说明只取自 CHANGELOG。重跑发布时用 `--clobber` 覆盖已有资产，不单独发布裸二进制。
 - 以 GitHub Release 为准。WebDAV 镜像失败不阻断发布。另查 `/Shares/github/<owner>/<repo>/<x.y.z>/` 下相同的 13 个文件。
-- `homebrew` 跳过非最新版本。它用四份公开校验值生成 `Formula/homelab-panel.rb`。仅当 `brew audit --strict`、`brew install`、`brew test` 全部通过才推送。单独核实 tap 提交。
+- `homebrew` 在 Ubuntu 上运行，跳过非最新版本。它读取 macOS 和 Linux 的 amd64、arm64 归档对应的四份公开 SHA-256 校验值，生成 `Formula/homelab-panel.rb`。仅当配方有变化时，任务才提交并推送。发布任务不执行 `brew` 命令。请单独核实 tap 提交。
 - 配置凭据后，`notify` 通过 Pushover 发送结果。缺少凭据时跳过。
 
 ## 提交前检查
