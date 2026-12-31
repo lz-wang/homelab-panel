@@ -51,6 +51,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
     const [page, setPage] = useState(1)
     const [pageSize, setPageSize] = useState(12)
     const [selectedIds, setSelectedIds] = useState<number[]>([])
+    const [manualCopyUrl, setManualCopyUrl] = useState<string | null>(null)
 
     const filteredFiles = useMemo(() => {
         const normalizedKeyword = keyword.trim().toLowerCase()
@@ -195,6 +196,7 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
 
     async function copyUrl(url: string, source: HTMLElement) {
         const ok = await copyToClipboard(url, source)
+        setManualCopyUrl(ok ? null : url)
         if (ok) notify.success(t('files.urlCopied'))
         else notify.error(t('common.copyFail'))
     }
@@ -358,9 +360,21 @@ export function FileManagerPanel({ selectable = false, onSelect }: Props) {
                                     {file.fileName}
                                 </Typography>
                             </Tooltip>
-                            <Typography variant="caption" color="text.secondary" noWrap>
-                                {file.src}
-                            </Typography>
+                            {manualCopyUrl === file.src ? (
+                                <TextField
+                                    label="URL"
+                                    value={file.src}
+                                    size="small"
+                                    multiline
+                                    maxRows={4}
+                                    onFocus={event => event.target.select()}
+                                    slotProps={{ input: { readOnly: true } }}
+                                />
+                            ) : (
+                                <Typography variant="caption" color="text.secondary" noWrap>
+                                    {file.src}
+                                </Typography>
+                            )}
                             {file.createTime && (
                                 <Typography variant="caption" color="text.secondary" noWrap>
                                     {file.createTime}

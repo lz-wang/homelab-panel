@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { deletes, getList, uploadFiles } from '@/api/files'
+import { copyToClipboard } from '@/utils/clipboard'
+
+vi.mock('@/utils/clipboard', () => ({ copyToClipboard: vi.fn<typeof copyToClipboard>() }))
 
 vi.mock('@/api/files', () => ({
     getList: vi.fn<typeof getList>(),
@@ -47,9 +50,36 @@ function mockList(count: number) {
     })
 }
 
-describe('FileManagerPanel 分页', () => {
+describe('FileManagerPanel', () => {
     beforeEach(() => {
         vi.clearAllMocks()
+    })
+
+    it('复制失败后可手动选择完整长地址，重试成功后收起输入框', async () => {
+        const url = '/uploads/' + 'abc'.repeat(60) + '.png'
+        const file = { ...makeFiles(1)[0], src: url }
+        vi.mocked(getList).mockResolvedValue({
+            code: 0,
+            msg: 'OK',
+            data: { list: [file], count: 1 },
+        })
+        vi.mocked(copyToClipboard).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+        render(<FileManagerPanel />)
+
+        const copy = await screen.findByRole('button', { name: '复制 URL' })
+        fireEvent.click(copy)
+        const field = await screen.findByRole('textbox', { name: 'URL' })
+        expect(copyToClipboard).toHaveBeenCalledWith(url, copy)
+        expect(field).toHaveValue(url)
+        expect(field).toHaveAttribute('readonly')
+        field.focus()
+        expect(field).toHaveSelection(url)
+        expect(mockNotify.error).toHaveBeenCalledWith('复制失败，请手动选择复制')
+        expect(mockNotify.success).not.toHaveBeenCalled()
+
+        fireEvent.click(copy)
+        await waitFor(() => expect(mockNotify.success).toHaveBeenCalledWith('已复制 URL'))
+        expect(field).not.toBeInTheDocument()
     })
 
     it('搜索关键词变化后回到第一页', async () => {
