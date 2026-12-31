@@ -53,6 +53,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Test workflow scripts
+        run: python3 -B -m unittest discover -s .github/scripts
+
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
         with:
@@ -197,7 +200,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           name: web-dist
       - name: Restore the tested Web bundle
@@ -252,21 +255,20 @@ jobs:
           PLATFORM: ${{ matrix.goos }}/${{ matrix.goarch }}
         run: |
           make --assume-old=web dist PLATFORMS="$PLATFORM"
+          bash .github/scripts/smoke.sh "$VERSION" "${PLATFORM%/*}" "${PLATFORM#*/}"
           cd dist
           sha256sum -c checksums.txt
           sha256sum -c ./*.sha256
 
       - name: Upload archive and checksum to WebDAV
         if: github.event_name != 'pull_request'
-        uses: bxb100/action-upload-webdav@v1
-        with:
-          webdav_address: ${{ secrets.WEBDAV_SERVER }}
-          webdav_username: ${{ secrets.WEBDAV_USERNAME }}
-          webdav_password: ${{ secrets.WEBDAV_PASSWORD }}
-          webdav_upload_path: "/Shares/github/${{ github.repository }}/${{ needs.prepare.outputs.version }}"
-          files: |
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}
-            dist/homelab-panel_${{ needs.prepare.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}.sha256
+        env:
+          WEBDAV_SERVER: ${{ secrets.WEBDAV_SERVER }}
+          WEBDAV_USERNAME: ${{ secrets.WEBDAV_USERNAME }}
+          WEBDAV_PASSWORD: ${{ secrets.WEBDAV_PASSWORD }}
+          REMOTE_DIR: Shares/github/${{ github.repository }}/snapshots/${{ needs.prepare.outputs.version }}
+          ARCHIVE: dist/homelab-panel_${{ needs.prepare.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}
+        run: python3 .github/scripts/webdav.py "$REMOTE_DIR" "$ARCHIVE" "$ARCHIVE.sha256"
 
   notify:
     needs: [prepare, test, build]

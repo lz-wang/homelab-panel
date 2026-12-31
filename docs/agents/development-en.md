@@ -63,6 +63,8 @@ The [build workflow](../../.github/workflows/build.yml) checks and tests both co
 
 - Go writes `coverage/backend.out`. Vitest keeps HTML in `coverage/frontend/`. The frontend upload uses `web/coverage/lcov.info`.
 - Pull requests run tests and package binaries without external credentials. Main pushes and manual builds upload the frontend and backend reports separately to Codecov. Missing reports or failed uploads block these builds.
+- Main pushes and manual builds upload snapshots to `/Shares/github/<owner>/<repo>/snapshots/<version>/`. Upload failures block the build. Pull requests skip this upload.
+- Run `python3 -B -m unittest discover -s .github/scripts` to test the workflow scripts offline.
 - The [notification workflow](../../.github/workflows/notify.yml) reports stage results, start and end times in UTC+8, elapsed time, cumulative job duration and the slowest job. It links to coverage only after both uploads succeed.
 
 ## Frontend Development
@@ -210,11 +212,13 @@ Confirm authorization before pushing. A tag push immediately publishes a public 
 
 - [Release automation](../../.github/workflows/release.yml) runs on a tag push. Manual runs require a published `vX.Y.Z` tag in `version`. Branches and local tags are invalid.
 - `prepare` checks the tag, `make version`, nonempty release notes and `HOMEBREW_TAP_TOKEN`. Keep the token out of source files, logs and documentation. It needs read and push access to `lz-wang/homebrew-tap`.
-- Release jobs use the same tagged commit and reuse the verified frontend. Before publication, the workflow checks the tag and all six archive checksums. Older tags with npm lockfiles still use npm.
-- After `verify`, `publish` packages all six targets on one runner. The notes come from CHANGELOG. Release retries replace existing assets with `--clobber`. Do not publish raw binaries.
+- Start manual releases from `main`. The workflow commit supplies the release tools. The target tag supplies the source and CHANGELOG. Historical npm tags use their original lockfiles.
+- `verify` checks the commit and runs checks and tests. It reuses the tested frontend for `make dist`. It checks six archives, six individual checksums and `checksums.txt`. It checks each binary's platform and architecture. The Linux amd64 package runs `version` and `serve --help`.
+- `publish` checks the tag and digests again before publication. On retry, it downloads existing assets and uploads missing files only if all digests match. A conflict stops publication. Only after all downloads match does it synchronize the title and notes.
+- After an interrupted upload, retry failed jobs in the original run to reuse the same files. New archive timestamps can change the digests. Do not replace existing assets or publish raw binaries.
 - GitHub Release is authoritative. A failed WebDAV mirror does not fail the release. Check the same 13 files at `/Shares/github/<owner>/<repo>/<x.y.z>/`.
-- The `homebrew` job runs on Ubuntu and skips stale releases. It reads four public SHA-256 checksums for the macOS and Linux archives (amd64 and arm64). It generates `Formula/homelab-panel.rb`. It commits and pushes the formula only if the file changes. The job does not run `brew` commands. Check the tap commit independently.
-- `notify` sends the result through Pushover when credentials are present.
+- On Ubuntu, `homebrew` downloads the macOS and Linux archives for amd64 and arm64. It checks the files against the verified manifest. It checks the latest release before it generates and pushes `Formula/homelab-panel.rb`. It skips older releases and downgrades. It pushes only changed formulas and does not run `brew`. Check the tap commit separately.
+- `notify` sends results through Pushover when credentials are present. It shows `SKIPPED` for stale Homebrew releases. If WebDAV or Homebrew fails after GitHub publication, the message reports partial failure and retains the Release link. Repair only the failed channel.
 
 ## Pre-Commit Checks
 

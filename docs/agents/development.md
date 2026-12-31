@@ -63,6 +63,8 @@ make build
 
 - 后端报告为 `coverage/backend.out`。前端 HTML 保留在 `coverage/frontend/`，上传文件为 `web/coverage/lcov.info`。
 - PR 运行测试和打包，不使用外部服务凭据。主分支推送及手动构建向 Codecov 分别上传 frontend 和 backend。任一报告缺失或上传失败都会阻断构建。
+- 主分支推送和手动构建把快照写入 `/Shares/github/<owner>/<repo>/snapshots/<version>/`。上传失败会阻断构建。PR 不上传快照。
+- 本地运行 `python3 -B -m unittest discover -s .github/scripts` 检查工作流脚本。测试不访问外部服务。
 - [通知工作流](../../.github/workflows/notify.yml)汇总本轮阶段结果、北京时间起止、耗时、任务累计和最慢任务。两份报告上传成功后才附覆盖率链接。
 
 ## 前端开发
@@ -203,11 +205,13 @@ tar -tzf homelab-panel_0.0.0-dev_darwin_arm64.tar.gz   # 检查顶层的 homelab
 
 - [发布工作流](../../.github/workflows/release.yml)由标签推送触发。手动运行时，`version` 必须填已推送的 `vX.Y.Z` 标签。禁止填分支名或本地标签。
 - `prepare` 校验标签、`make version`、非空发布说明和 `HOMEBREW_TAP_TOKEN`。令牌须有 `lz-wang/homebrew-tap` 的读取和推送权限。不要把令牌值写入文件、日志或文档。
-- 发布任务使用标签对应的同一提交。复用通过验证的前端资源，发布前核对标签指向和六份归档校验值。旧版 npm 标签仍按原锁文件安装。
-- `verify` 通过后，`publish` 在单个运行器上构建六个平台。发布说明只取自 CHANGELOG。重跑发布时用 `--clobber` 覆盖已有资产，不单独发布裸二进制。
+- 手动发布从 `main` 运行工作流。发布工具来自工作流提交，源码和 CHANGELOG 来自目标标签。旧版 npm 标签仍按原锁文件安装。
+- `verify` 核对提交并执行检查和测试。然后用同一份前端资源运行 `make dist`。它核对六个归档、六份独立摘要和 `checksums.txt`，检查包内程序的平台和架构，在 Linux amd64 实包上运行 `version` 和 `serve --help`。
+- `publish` 复查标签指向和制品摘要，再发布已验证的文件。重跑时先下载已有附件，摘要一致才补传缺失文件。发现冲突立即停止。所有附件回读一致后才同步标题和说明。
+- 上传中断时优先在原运行中重试失败任务，以复用同一批制品。重新打包的时间戳可能改变摘要。不要覆盖已有附件或单独发布裸二进制。
 - 以 GitHub Release 为准。WebDAV 镜像失败不阻断发布。另查 `/Shares/github/<owner>/<repo>/<x.y.z>/` 下相同的 13 个文件。
-- `homebrew` 在 Ubuntu 上运行，跳过非最新版本。它读取 macOS 和 Linux 的 amd64、arm64 归档对应的四份公开 SHA-256 校验值，生成 `Formula/homelab-panel.rb`。仅当配方有变化时，任务才提交并推送。发布任务不执行 `brew` 命令。请单独核实 tap 提交。
-- 配置凭据后，`notify` 通过 Pushover 发送结果。缺少凭据时跳过。
+- `homebrew` 在 Ubuntu 下载 macOS 和 Linux 的 amd64、arm64 归档，用已验证的清单核对实际内容。它在生成和推送 `Formula/homelab-panel.rb` 前检查最新正式版，跳过旧版和会导致配方降级的更新。仅当配方有变化时，任务才提交并推送。发布任务不运行 `brew`。请单独核实 tap 提交。
+- 配置凭据后，`notify` 通过 Pushover 发送结果。旧版跳过 Homebrew 时显示 `SKIPPED`。GitHub Release 成功后，如果 WebDAV 或 Homebrew 失败，通知显示部分失败并保留 Release 链接。只修复失败的渠道。
 
 ## 提交前检查
 
