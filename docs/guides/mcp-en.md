@@ -15,7 +15,7 @@ Enable it in the Web UI:
 1. Log in as admin.
 2. Open MCP settings.
 3. Enable MCP, choose a permission, and generate a token (the UI defaults to read only).
-4. Copy the plaintext token immediately. It is shown only once.
+4. Copy the plaintext token immediately. The dialog shows it only once. If copying fails, select the entire token in the read-only field and copy it before you close the dialog.
 5. Configure the URL and `Authorization` header in your agent client.
 
 ### Claude Code
