@@ -1,6 +1,6 @@
 # Manage the panel with an LLM agent
 
-[中文](mcp.md) · [English](mcp-en.md) · [README](../../README.en.md)
+[中文](mcp.md) · [English](mcp-en.md) · [README](../../README.md)
 
 ## Manage With an LLM Agent
 

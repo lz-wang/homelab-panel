@@ -32,5 +32,5 @@ Go 单二进制程序内嵌由 Vite 构建的 React 与 MUI 前端。运行数�
 
 ## 文档
 
-- 同步维护 [中文 README](README.md)、[英文 README](README.en.md) 和受影响的双语指南。用户命令变更时同步核对 Makefile 帮助与本文件。
+- 同步维护 [中文 README](README.zh-CN.md)、[英文 README](README.md) 和受影响的双语指南。用户命令变更时同步核对 Makefile 帮助与本文件。
 - 用户可见变化按 Keep a Changelog 格式写入 [CHANGELOG.md](CHANGELOG.md) 的 `[Unreleased]`，中文分类仅用「新增」「修复」「移除」。纯内部重构、测试、构建和文档维护不记入。

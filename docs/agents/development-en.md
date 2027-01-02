@@ -2,7 +2,7 @@
 
 [中文](development.md) | [English](development-en.md)
 
-This document is for building from source, testing, and contributing. For normal deployment, start with the [README](../../README.en.md).
+This document is for building from source, testing, and contributing. For normal deployment, start with the [README](../../README.md).
 
 ## Requirements
 

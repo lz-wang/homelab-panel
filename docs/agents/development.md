@@ -2,7 +2,7 @@
 
 [中文](development.md) | [English](development-en.md)
 
-本文面向需要从源码构建、测试或参与开发的人。普通部署请优先阅读 [README](../../README.md)。
+本文面向需要从源码构建、测试或参与开发的人。普通部署请优先阅读 [README](../../README.zh-CN.md)。
 
 ## 环境要求
 

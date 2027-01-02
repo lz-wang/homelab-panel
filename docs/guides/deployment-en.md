@@ -1,6 +1,6 @@
 # Deployment, password reset and backups
 
-[中文](deployment.md) · [English](deployment-en.md) · [README](../../README.en.md)
+[中文](deployment.md) · [English](deployment-en.md) · [README](../../README.md)
 
 ## Deploy With systemd
 

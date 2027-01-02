@@ -1,6 +1,6 @@
 # 通过 MCP 管理面板
 
-[中文](mcp.md) · [English](mcp-en.md) · [README](../../README.md)
+[中文](mcp.md) · [English](mcp-en.md) · [README](../../README.zh-CN.md)
 
 ## 使用 LLM Agent 管理
 

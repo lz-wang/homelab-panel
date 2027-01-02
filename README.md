@@ -1,75 +1,80 @@
-# homelab-panel
+<p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
 
-[中文](README.md) | [English](README.en.md)
+<p align="center">
+  <img src="web/public/favicon.svg" width="88" height="88" alt="homelab-panel">
+</p>
 
-[![codecov](https://codecov.io/gh/lz-wang/homelab-panel/graph/badge.svg?token=2jDdgRukgN)](https://codecov.io/gh/lz-wang/homelab-panel)
+<h1 align="center">homelab-panel</h1>
 
-`homelab-panel` 是一个给个人 Homelab 使用的轻量导航面板。它把前端嵌进 Go 二进制里，一个文件、一个进程就能运行。
+<p align="center">Give your household one dashboard for home services, bookmarks, and shared files.</p>
 
-## 项目特点
+<p align="center">
+  <a href="https://github.com/lz-wang/homelab-panel/releases"><img src="https://img.shields.io/github/v/release/lz-wang/homelab-panel" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.0-blue" alt="License: MITNC-1.0"></a>
+  <a href="https://codecov.io/gh/lz-wang/homelab-panel"><img src="https://codecov.io/gh/lz-wang/homelab-panel/graph/badge.svg?token=2jDdgRukgN" alt="Codecov"></a>
+</p>
 
-- **部署简单**：下载对应平台的二进制，指定端口和数据目录即可启动。
-- **本地优先**：配置、分组、应用、文件元数据都保存在数据目录下的 `homelab-panel.json`。
-- **面板可定制**：支持分组、应用卡片、搜索、时钟、背景、遮罩、圆角、标题和 favicon。
-- 在浏览模式下，轻点应用卡片打开主链接。长按约半秒后松手，或用鼠标右键单击卡片，可打开备用链接。
-- **文件可上传**：上传内容保存在 `uploads/`，可作为图标、背景或普通静态文件访问。
-- **单管理员模式**：首次启动自动生成管理员密码；忘记密码时可用 CLI 重置。
-- **Agent 可管理**：内置 MCP HTTP 端点，Codex、Claude Code 等 LLM Agent 可用 token 管理面板。
-- **服务化友好**：适合通过 systemd 常驻运行，日志写入数据目录，也可配合 `journalctl` 查看。
+## Features
 
-## 下载
+- **Simple deployment**: download the binary for your platform, then choose a port and data directory.
+- **Local-first storage**: panel settings, groups, apps, and file metadata live in `homelab-panel.json`.
+- **Customizable dashboard**: groups, app cards, search, clock, background, overlay, radius, title, and favicon.
+- In browse mode, tap a card to open the main link. To open the backup link, press for half a second and release, or right-click the card.
+- **File uploads**: uploaded files are stored under `uploads/` and can be used as icons, backgrounds, or static files.
+- **Single-admin mode**: the first run generates an admin password; forgotten passwords can be reset from the CLI.
+- **Agent management**: the built-in MCP HTTP endpoint lets Codex, Claude Code, and other LLM agents manage the panel with a token.
+- **Service friendly**: designed to run under systemd, with logs written under the data directory and available through `journalctl`.
 
-从 [Releases](https://github.com/lz-wang/homelab-panel/releases) 下载与你的系统匹配的发行档（以 0.5.0 为例）：
+## Installation
 
-| 系统 | 架构 | 示例文件 |
+### Homebrew (macOS / Linux)
+
+```bash
+brew install lz-wang/tap/homelab-panel
+```
+
+To update an existing installation, run `brew upgrade homelab-panel`.
+
+### Release archives
+
+Download the matching release archive from [Releases](https://github.com/lz-wang/homelab-panel/releases) (0.5.0 shown as an example):
+
+| OS | Arch | Example file |
 | --- | --- | --- |
 | Linux | amd64 / arm64 | `homelab-panel_0.5.0_linux_amd64.tar.gz` |
 | macOS | amd64 / arm64 | `homelab-panel_0.5.0_darwin_arm64.tar.gz` |
 | Windows | amd64 / arm64 | `homelab-panel_0.5.0_windows_amd64.zip` |
 
-解压后得到单一可执行文件 `homelab-panel`（Windows 为 `homelab-panel.exe`）。可同时下载对应 `.sha256` 文件或整份 `checksums.txt` 校验完整性。
+Extracting yields a single executable, `homelab-panel` (`homelab-panel.exe` on Windows). You can also download the matching `.sha256` file or the combined `checksums.txt` to verify integrity.
 
-macOS 或 Linux 也可以使用 Homebrew 安装和升级：
+## Quick start
 
-```bash
-brew install lz-wang/tap/homelab-panel
-brew upgrade homelab-panel
+After a Homebrew installation, start the server from a writable directory.
+
+```sh
+homelab-panel serve --port 9090 --dir ./data
 ```
 
-## 快速启动
+For a release archive, extract it first. From the extracted folder, run `./homelab-panel serve` on macOS or Linux. In Windows PowerShell, run `.\homelab-panel.exe serve`.
 
-Linux/macOS：
-
-```bash
-tar -xzf homelab-panel_0.5.0_linux_amd64.tar.gz
-./homelab-panel serve --port 9090 --dir ./data
-```
-
-Windows PowerShell：
-
-```powershell
-Expand-Archive homelab-panel_0.5.0_windows_amd64.zip
-.\homelab-panel.exe serve --port 9090 --dir .\data
-```
-
-首次启动时，如果数据目录中没有 `homelab-panel.json`，程序会初始化数据并在 stdout 打印一次管理员密码。请立即保存该密码，然后访问：
+On first run, if `homelab-panel.json` does not exist in the data directory, the app initializes the data file and prints the admin password once to stdout. Save it immediately, then open:
 
 ```text
-http://<服务器 IP>:9090
+http://127.0.0.1:9090
 ```
 
-登录后可以在设置页调整面板、修改密码、管理文件和 MCP token。
+After logging in, you can customize the panel, change the password, manage files, and manage MCP tokens.
 
-文件管理和 MCP 设置中的复制按钮支持 HTTP 和 HTTPS。如果浏览器阻止复制，请在只读框中选择完整文本并手动复制。文件 URL 复制失败时，文件卡片会显示完整地址的只读框。
+Open this address on the server. From another device, use the server address on a trusted network.
 
-### 启动参数
+### Startup Options
 
-| 参数 | 默认值 | 说明 |
+| Option | Default | Description |
 | --- | --- | --- |
-| `--port`, `-p` | `9090` | HTTP 监听端口。 |
-| `--dir`, `-d` | `./data` | 数据目录，保存主数据文件、上传文件和日志。 |
+| `--port`, `-p` | `9090` | HTTP listen port. |
+| `--dir`, `-d` | `./data` | Data directory for the main data file, uploads, and logs. |
 
-数据目录示例：
+Example data directory:
 
 ```text
 data/
@@ -78,28 +83,33 @@ data/
   logs/
 ```
 
-## 使用指南
+## Agent integration
 
-- [部署、密码重置与备份恢复](docs/guides/deployment.md)
-- [通过 MCP 管理面板](docs/guides/mcp.md)
+Enable MCP as an administrator. Create a read-only token and connect a trusted client to `http://127.0.0.1:9090/api/v1/mcp` over Streamable HTTP. Grant write access only for panel changes.
 
-## 安全提示
+- [Manage the panel with an LLM agent](docs/guides/mcp-en.md)
+
+The copy buttons on the Files and MCP tabs support HTTP and HTTPS. If the browser blocks copying, select the full text in the read-only field and copy it manually. For a file URL, the card shows this field after the copy attempt fails.
+
+## Security Notes
 
 > [!WARNING]
-> 不要把数据目录作为静态目录暴露给外部访问。
+> Do not expose the data directory as a static directory.
 
-- 备份文件包含管理员密码哈希、MCP token hash、面板配置和上传文件，请妥善保存。
-- MCP token 明文只展示一次；泄露后请删除对应前缀并重新生成。
-- 对公网开放时建议使用 HTTPS 反向代理，并限制管理入口访问来源。
+- Backups contain the admin password hash, MCP token hashes, panel settings, and uploaded files. Store them carefully.
+- MCP plaintext tokens are shown only once. If a token leaks, delete its prefix and generate a new one.
+- When exposing the service publicly, use an HTTPS reverse proxy and restrict access to admin routes where possible.
 
-## 开发
+## Documentation
 
-用 `make ci` 安装依赖、检查源码、测试前后端并构建本机程序。本地构建、测试、交叉编译和开发命令见 [开发指南](docs/agents/development.md)。
+- [Deployment, password reset and backups](docs/guides/deployment-en.md)
 
-## 致谢
+Run `make ci` to install dependencies, check the source, test both components and build the local binary. For local build, test, cross-compilation, and development commands, see the [Development Guide](docs/agents/development-en.md).
 
-本项目基于 [hslr-s/sun-panel](https://github.com/hslr-s/sun-panel) 项目重写而来，感谢原作者。
+## Acknowledgements
 
-## 许可证
+This project is a rewrite based on [hslr-s/sun-panel](https://github.com/hslr-s/sun-panel). Thanks to the original author.
 
-[MITNC-1.0](LICENSE)（MIT + NO CLAUDE License）。
+## License
+
+[MITNC-1.0](LICENSE) (MIT + NO CLAUDE License).

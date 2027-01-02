@@ -1,6 +1,6 @@
 # 部署、密码重置与备份恢复
 
-[中文](deployment.md) · [English](deployment-en.md) · [README](../../README.md)
+[中文](deployment.md) · [English](deployment-en.md) · [README](../../README.zh-CN.md)
 
 ## 部署为 systemd 服务
 
