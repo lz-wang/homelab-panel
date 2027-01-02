@@ -23,7 +23,7 @@ make build
 ./homelab-panel
 ```
 
-启动本地服务：
+本地启动示例。测试时改用独立临时目录和空闲端口。
 
 ```bash
 ./homelab-panel serve --port 9090 --dir ./data
@@ -54,7 +54,7 @@ make build
 | `make fmt` | 格式化前后端代码 |
 | `make check` | 构建前端，执行 `web-check` 和 `go-check` |
 | `make test` | 运行前后端测试并生成覆盖率 |
-| `make clean` | 清理构建、运行和测试产物 |
+| `make clean` | 清理产物及 `logs`、`data/logs`。需保留日志时勿运行 |
 | `make serve` | 本地构建并启动服务 |
 
 ## 构建和报告
@@ -132,7 +132,7 @@ Iconify 图标只在面板数据中保存名称标识，由前端经 `@iconify/r
 未缓存的 Iconify 图标可能缺失，但面板本身不受影响。
 
 早期版本的服务端图标缓存目录 `<data-dir>/iconify/` 已废弃；
-如旧部署中仍存在，可手工删除，程序会直接忽略它。
+程序忽略此目录，升级无需删除。
 
 ## 手动构建流程
 
@@ -191,15 +191,13 @@ tar -tzf homelab-panel_0.0.0-dev_darwin_arm64.tar.gz   # 检查顶层的 homelab
 
 ### 发布步骤
 
-1. 依次运行 `make fmt`、`make check`、`make test`、`git diff --check`。
+1. 执行[完整代码验证](../../AGENTS.md#验证与交付)。
 2. 把 `CHANGELOG.md` 的 `[Unreleased]` 定稿为 `[x.y.z] - yyyy-mm-dd`，
    用 `bash scripts/release-notes.sh x.y.z` 本地预检发布说明。
 3. 以 `chore(release): release vX.Y.Z` 提交 CHANGELOG 定稿。
-4. 确认授权后创建附注标签并推送。`git tag -a vX.Y.Z` → `git push origin main vX.Y.Z`。
+4. 推送标签会立即公开版本。确认授权后创建附注标签并推送。`git tag -a vX.Y.Z` → `git push origin main vX.Y.Z`。
 5. 验收：Actions 全绿、GitHub Release 13 个资产且说明与 CHANGELOG 一致、
    WebDAV 镜像目录、`lz-wang/homebrew-tap` 出现对应 Formula 提交。
-
-推送发布标签会立即公开版本，执行前确认授权。
 
 ### 发布核查
 
@@ -215,7 +213,7 @@ tar -tzf homelab-panel_0.0.0-dev_darwin_arm64.tar.gz   # 检查顶层的 homelab
 
 ## 提交前检查
 
-任一端改动代码后执行[完整验证](../../AGENTS.md#验证与交付)。用单项命令定位失败原因。修复后重新执行完整流程。`make fmt` 会运行 gofmt、Oxlint 自动修复和 Oxfmt。
+按[验证与交付](../../AGENTS.md#验证与交付)执行。`make fmt` 会运行 gofmt、Oxlint 自动修复和 Oxfmt。
 
 ## MCP 领域与权限
 

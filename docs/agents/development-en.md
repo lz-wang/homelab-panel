@@ -23,7 +23,7 @@ Build output:
 ./homelab-panel
 ```
 
-Start a local service:
+For tests, replace `./data` with a new temporary directory and select a free port.
 
 ```bash
 ./homelab-panel serve --port 9090 --dir ./data
@@ -54,7 +54,7 @@ Start a local service:
 | `make fmt` | Format frontend and backend code |
 | `make check` | Build the frontend, run `web-check` and `go-check` |
 | `make test` | Run frontend and backend tests with coverage |
-| `make clean` | Remove build, runtime, and test outputs |
+| `make clean` | Remove outputs, `logs` and `data/logs`. Skip this target if you need the logs. |
 | `make serve` | Build and start the local service |
 
 ## Build and reports
@@ -136,8 +136,7 @@ when the browser has no internet access, not-yet-cached Iconify icons
 may be missing, while the panel itself keeps working.
 
 The legacy server-side icon cache directory `<data-dir>/iconify/` is
-obsolete; if an upgraded deployment still has it, delete it manually —
-the application simply ignores it.
+obsolete. The application ignores it. Upgrades do not require its removal.
 
 ## Manual Build Flow
 
@@ -197,16 +196,14 @@ The build injects the version with `-X main.version=`. Legacy two-part tags do n
 
 ### Release procedure
 
-1. Run the full gate: `make fmt`, `make check`, `make test`, `git diff --check`.
+1. Run the [full code checks](../../AGENTS.md#验证与交付).
 2. Finalize the `CHANGELOG.md` `[Unreleased]` section as `[x.y.z] - yyyy-mm-dd`,
    and preview the notes with `bash scripts/release-notes.sh x.y.z`.
 3. Commit the finalized CHANGELOG as `chore(release): release vX.Y.Z`.
-4. Confirm authorization before you create and push the annotated tag. `git tag -a vX.Y.Z` → `git push origin main vX.Y.Z`.
+4. A tag push immediately publishes a public release. Confirm authorization before you create and push the annotated tag. `git tag -a vX.Y.Z` → `git push origin main vX.Y.Z`.
 5. Verify: green Actions run, 13 GitHub Release assets whose notes match the
    CHANGELOG, the WebDAV mirror directory, and the Formula commit in
    `lz-wang/homebrew-tap`.
-
-Confirm authorization before pushing. A tag push immediately publishes a public release.
 
 ### Release checks
 
@@ -222,7 +219,7 @@ Confirm authorization before pushing. A tag push immediately publishes a public 
 
 ## Pre-Commit Checks
 
-For every code change, follow the [validation requirements](../../AGENTS.md#验证与交付). Run individual commands to diagnose failures. Then repeat the full sequence. The `make fmt` target runs gofmt, Oxlint fixes and Oxfmt.
+Follow the [validation requirements](../../AGENTS.md#验证与交付). The `make fmt` target runs gofmt, Oxlint fixes and Oxfmt.
 
 ## MCP Domain and Permissions
 

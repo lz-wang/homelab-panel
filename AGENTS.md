@@ -2,17 +2,14 @@
 
 Go 单二进制程序内嵌由 Vite 构建的 React 与 MUI 前端。运行数据默认保存在 `data/`。
 
-- 修改代码前阅读[开发与验证](docs/agents/development.md)（[English](docs/agents/development-en.md)）。安装与备份见[部署指南](docs/guides/deployment.md)（[English](docs/guides/deployment-en.md)）。
+- 改代码前读涉及的[前端](docs/agents/development.md#前端开发)、[后端](docs/agents/development.md#后端开发)或[图标](docs/agents/development.md#图标渲染约定)章节，也可读[英文版](docs/agents/development-en.md)对应章节。安装与备份见[部署指南](docs/guides/deployment.md)（[English](docs/guides/deployment-en.md)）。
 - 改动 MCP 时先读[领域与权限](docs/agents/development.md#mcp-领域与权限)。修改日志或审计时先读[日志约定](docs/agents/logging.md)。
 - 打包或发布前阅读[版本与发布](docs/agents/development.md#版本与发布)。只用 `make dist` 打包。
 
 <!-- CODEGRAPH_START -->
 ## 代码探索
 
-- 优先用 CodeGraph 理解代码结构、定位符号和追踪调用关系。`rg` 和直接阅读源码仅用于补充或核实。
-- 缺少索引时可直接建索引。索引过期或结果不完整时可强制同步。
-- 若 CodeGraph 的 MCP 工具和 CLI 均不可用，先询问用户是否安装并使用，获同意后再安装。
-- MCP 用 `codegraph_explore` 或 `codegraph_node`。CLI 用 `codegraph explore "<问题或符号>"` 或 `codegraph node <符号或文件>`。
+- 优先用 CodeGraph 定位代码和调用关系，`rg` 与源码阅读仅作补充核实。可建缺失索引，过期或不完整时可强制同步。MCP 和 CLI 均不可用时，先询问用户是否安装并使用，获同意后再安装。
 <!-- CODEGRAPH_END -->
 
 ## 实现边界
@@ -25,9 +22,9 @@ Go 单二进制程序内嵌由 Vite 构建的 React 与 MUI 前端。运行数�
 
 ## 验证与交付
 
-- 改动任一端的代码后，交付前依次运行 `make fmt`、`make check`、`make test`、`git diff --check`。修复失败项后重新执行整组检查。
+- 改动任一端代码后，交付前依次运行 `make fmt`、`make check`、`make test`、`git diff --check`。格式化会改写两端，先隔离无关改动。可单项排错，修复后重跑整组检查。
 - 仅修改文档时运行 `git diff --check`。涉及命令、CI 或代码示例时，另核对相应步骤。
-- 仅在用户要求或变更涉及渲染行为时执行完整浏览器回归。沙箱阻止本地端口绑定时，申请权限，不为此改代码。
+- 仅在用户要求或变更涉及渲染行为时执行完整浏览器回归。端口受沙箱限制时申请权限，不改代码。
 - 仅在用户明确要求时暂存、提交、推送或创建 PR。推送发布标签会公开版本，执行前确认授权。不得移动或重建已公开的标签。
 
 ## 文档
